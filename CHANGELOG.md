@@ -22,6 +22,7 @@ Versi awal yang dicatat di Git. Fitur di bawah telah dikembangkan sebelum riwaya
 - Hapus delapan turunan aset lama (678.702 byte) dan favicon scaffold kosong; pertahankan 28 aset publik aktif serta master lokal dan arsip terpisah.
 - Tambahkan panduan kontribusi, pelaporan keamanan, template pull request dan workflow pemeriksaan otomatis.
 - Kecualikan master desain, data operasional dan backup dari Git. Tes display tidak lagi memerlukan master di luar repository.
+- Sesuaikan path halaman Inertia dengan folder Pages pada Linux dan environment pengujian CI; pemeriksaan komponen serta perlindungan production tetap berlaku.
 
 ### Batas rilis
 
