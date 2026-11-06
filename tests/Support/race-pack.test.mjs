@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import test from 'node:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+
+const require = createRequire(import.meta.url);
+const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+const react = pathToFileURL(require.resolve('react')).href;
+const hooksUrl = url(`let state=[],index=0,ref={current:false};
+    export const reset=()=>{state=[];index=0;ref={current:false}};
+    export const render=()=>{index=0};
+    export const useRef=()=>ref;
+    export const useState=initial=>{const i=index++;if(!(i in state))state[i]=initial;return[state[i],value=>{state[i]=value}]};`);
+const inertia = url(`export const usePage=()=>({props:{user:{role:'admin'}}});`);
+const uiUrl = url(`import {createElement as h} from ${JSON.stringify(react)};
+    let handler; export const setup=value=>handler=value; export const api=(...args)=>handler(...args);
+    export const StaffLayout=({children})=>h('main',null,children);
+    export const Field=({label,children,error})=>h('label',null,label,children,error&&h('small',{role:'alert'},error));
+    export const Notice=({children})=>h('aside',null,children); export const wib=value=>value;`);
+const scannerUrl = url(`export default function Scanner(){return null}`);
+const hooks = await import(hooksUrl);
+const api = await import(uiUrl);
+const source = await readFile(new URL('../../resources/js/Pages/RacePack.tsx', import.meta.url), 'utf8');
+const compiled = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText
+    .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(name==='react'?hooksUrl:name==='@inertiajs/react'?inertia:name==='../Components/UI'?uiUrl:name==='../Components/Scanner'?scannerUrl:pathToFileURL(require.resolve(name)).href)}`);
+const {default: RacePack} = await import(url(compiled));
+const render = () => { hooks.render(); return RacePack(); };
+function find(tree,predicate) {
+    if (!tree || typeof tree!=='object') return null;
+    if(Array.isArray(tree)) return tree.map(child=>find(child,predicate)).find(Boolean);
+    if(predicate(tree))return tree;
+    return find(tree.props?.children,predicate);
+}
+const submit=tree=>find(tree,node=>node.type==='form').props.onSubmit({preventDefault(){}});
+const preview={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'M5 520001',activity:'BEDAS RUN 5K',jersey_size:'M',pickup:null};
+async function scanned(pickup=null) {
+    hooks.reset();api.setup(async()=>({...preview,pickup}));
+    await find(render(),node=>node.type?.name==='Scanner').props.onScan('token-sintetis');
+    return render();
+}
+function selectRepresentative(tree) {
+    find(tree,node=>node.type==='input'&&node.props.value==='representative').props.onChange();
+    tree=render();
+    for(const [name,value] of Object.entries({representative_name:'Wakil Sintetis',representative_whatsapp:'089876543210',representative_note:'Catatan sintetis'})) {
+        find(tree,node=>node.props?.name===name).props.onChange({target:{value}});
+    }
+    return render();
+}
+
+test('diwakilkan membuka tepat tiga isian, dua wajib dan catatan opsional',async()=>{
+    const tree=selectRepresentative(await scanned());
+    const html=renderToStaticMarkup(tree);
+    for(const label of ['Nama Lengkap Wakil','Nomor WhatsApp Wakil','Catatan Petugas (opsional)'])assert.ok(html.includes(label));
+    for(const name of ['representative_name','representative_whatsapp'])assert.equal(find(tree,node=>node.props?.name===name).props.required,true);
+    assert.equal(find(tree,node=>node.props?.name==='representative_note').props.required,undefined);
+    assert.doesNotMatch(html,/KTP|Hubungan|Surat kuasa/);
+});
+
+test('konfirmasi mengirim data wakil dan mengabaikan klik/scan saat permintaan berlangsung',async()=>{
+    const tree=selectRepresentative(await scanned());
+    let resolve;const calls=[];
+    api.setup((...args)=>{calls.push(args);return new Promise(done=>{resolve=done})});
+    const pending=submit(tree);
+    await submit(tree);
+    await find(render(),node=>node.type?.name==='Scanner').props.onScan('token-lain');
+    assert.equal(calls.length,1);
+    assert.deepEqual(calls[0],[ '/petugas/race-pack/konfirmasi',{
+        token:'token-sintetis',confirmed:true,collection_method:'representative',representative_name:'Wakil Sintetis',representative_whatsapp:'089876543210',representative_note:'Catatan sintetis',
+    }]);
+    resolve({...preview,pickup:{method_label:'Diwakilkan',receiver_name:'Wakil Pemenang',representative_whatsapp:'089876543211',note:null,collected_at:'Waktu sintetis',staff:'Petugas Sintetis'}});
+    await pending;
+    const html=renderToStaticMarkup(render());
+    assert.match(html,/Wakil Pemenang/);assert.match(html,/Dicatat oleh petugas/);assert.match(html,/Petugas Sintetis/);
+    assert.doesNotMatch(html,/Perlengkapan Diserahkan/);
+});
+
+test('validasi 422 mempertahankan formulir dan memberi pesan dekat isian; jaringan gagal meminta pindai ulang',async()=>{
+    let tree=selectRepresentative(await scanned());
+    api.setup(async()=>{throw Object.assign(new Error('Nomor salah.'),{status:422,errors:{representative_whatsapp:['Nomor salah.']}})});
+    await submit(tree);tree=render();
+    assert.equal(find(tree,node=>node.props?.name==='representative_name').props.value,'Wakil Sintetis');
+    assert.equal(find(tree,node=>node.props?.name==='representative_whatsapp').props['aria-invalid'],true);
+    assert.match(renderToStaticMarkup(tree),/role="alert">Nomor salah/);
+    api.setup(async()=>{throw new Error('Jaringan terputus.')});
+    await submit(tree);
+    const html=renderToStaticMarkup(render());
+    assert.match(html,/Pindai ulang/);assert.doesNotMatch(html,/Perlengkapan Diserahkan/);
+});
+
+test('pengambilan sendiri tidak mengirim isian wakil; hasil lama tidak diasumsikan diambil sendiri',async()=>{
+    let tree=await scanned();let payload;
+    api.setup(async(path,body)=>{payload=body;return preview});
+    await submit(tree);
+    assert.deepEqual(payload,{token:'token-sintetis',confirmed:true,collection_method:'self',representative_note:''});
+    tree=await scanned({method_label:'Metode belum tercatat',receiver_name:null,representative_whatsapp:null,note:null,collected_at:'Waktu sintetis',staff:'Petugas Lama'});
+    const html=renderToStaticMarkup(tree);
+    assert.match(html,/Metode belum tercatat/);assert.match(html,/Belum tercatat/);assert.doesNotMatch(html,/Diambil sendiri/);
+});
+
+test('catatan selalu tersedia dan nilainya tetap saat mengganti metode pengambilan',async()=>{
+    let tree=await scanned();
+    const field=find(tree,node=>node.props?.name==='representative_note');
+    assert.ok(field);assert.equal(field.props.required,undefined);
+    field.props.onChange({target:{value:'Catatan untuk peserta sendiri'}});
+    tree=render();
+    find(tree,node=>node.type==='input'&&node.props.value==='representative').props.onChange();
+    tree=render();
+    assert.equal(find(tree,node=>node.props?.name==='representative_note').props.value,'Catatan untuk peserta sendiri');
+    find(tree,node=>node.type==='input'&&node.props.value==='self').props.onChange();
+    tree=render();let payload;
+    api.setup(async(path,body)=>{payload=body;return preview});
+    await submit(tree);
+    assert.equal(payload.representative_note,'Catatan untuk peserta sendiri');
+    assert.equal(payload.collection_method,'self');
+    assert.equal(payload.representative_name,undefined);
+});
+
+test('helper API mempertahankan pesan lama dan menyertakan status serta error isian untuk formulir',async()=>{
+    const source=await readFile(new URL('../../resources/js/Components/UI.tsx',import.meta.url),'utf8');
+    const fn=source.slice(source.indexOf('export async function api'));
+    const {api:request}=await import(url(ts.transpileModule(fn,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText));
+    const originalFetch=globalThis.fetch,originalDocument=globalThis.document;
+    globalThis.document={cookie:'XSRF-TOKEN=token%20uji'};
+    try {
+        globalThis.fetch=async(path,options)=>{
+            assert.equal(options.headers['X-XSRF-TOKEN'],'token uji');
+            return {ok:false,status:422,json:async()=>({errors:{representative_name:['Nama wajib.']}})};
+        };
+        await assert.rejects(()=>request('/uji',{confirmed:true}),error=>error instanceof Error&&error.status===422&&error.message==='Nama wajib.'&&error.errors.representative_name[0]==='Nama wajib.');
+        globalThis.fetch=async()=>({ok:false,status:500,json:async()=>{throw new Error('HTML')}});
+        await assert.rejects(()=>request('/uji'),/Respons server belum dapat dibaca/);
+    } finally {globalThis.fetch=originalFetch;globalThis.document=originalDocument;}
+});

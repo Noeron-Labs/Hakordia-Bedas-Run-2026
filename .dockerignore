@@ -1,0 +1,25 @@
+.git
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+public/build
+public/hot
+storage/app/private
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing
+bootstrap/cache/*.php
+Asset
+Logo
+Maskot
+Mendali & Race Kit
+*.pdf
+.DS_Store
+output
+tmp
+tests
+docs

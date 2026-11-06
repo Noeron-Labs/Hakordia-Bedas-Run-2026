@@ -1,0 +1,105 @@
+x-app-environment: &app-environment
+  APP_NAME: HAKORDIA BEDAS RUN 2026
+  APP_ENV: production
+  APP_DEBUG: 'false'
+  APP_KEY: ${APP_KEY:?Atur APP_KEY}
+  APP_URL: ${APP_URL:?Atur domain HTTPS}
+  APP_LOCALE: id
+  APP_FALLBACK_LOCALE: id
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  NIK_HMAC_KEY: ${NIK_HMAC_KEY:?Atur kunci HMAC NIK terpisah}
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: '5432'
+  DB_DATABASE: hakordia
+  DB_USERNAME: hakordia
+  DB_PASSWORD: ${DB_PASSWORD:?Atur password database}
+  SESSION_DRIVER: database
+  SESSION_ENCRYPT: 'true'
+  SESSION_SECURE_COOKIE: 'true'
+  SESSION_SAME_SITE: lax
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  REDIS_CLIENT: predis
+  REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Atur password Redis}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+  TURNSTILE_HOSTNAME: ${TURNSTILE_HOSTNAME:-}
+  TURNSTILE_LOCAL_BYPASS: 'false'
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+services:
+  app:
+    image: hakordia-app:${RELEASE_TAG:-local}
+    build: {context: ., target: app}
+    environment: *app-environment
+    volumes: [private_data:/var/www/html/storage/app/private]
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'kill -0 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    stop_grace_period: 45s
+  web:
+    image: hakordia-web:${RELEASE_TAG:-local}
+    build: {context: ., target: web}
+    restart: unless-stopped
+    depends_on: [app]
+    expose: ['80']
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/up']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    image: hakordia-app:${RELEASE_TAG:-local}
+    environment: *app-environment
+    volumes: [private_data:/var/www/html/storage/app/private]
+    command: [php, artisan, 'queue:work', redis, '--sleep=2', '--tries=3', '--timeout=60', '--max-time=3600']
+    restart: unless-stopped
+    depends_on:
+      app: {condition: service_healthy}
+    stop_grace_period: 75s
+  scheduler:
+    image: hakordia-app:${RELEASE_TAG:-local}
+    environment: *app-environment
+    volumes: [private_data:/var/www/html/storage/app/private]
+    command: [php, artisan, 'schedule:work']
+    restart: unless-stopped
+    depends_on:
+      app: {condition: service_healthy}
+    stop_grace_period: 15s
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hakordia
+      POSTGRES_USER: hakordia
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Atur password database}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U hakordia -d hakordia']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Atur password Redis}
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres_data:
+  redis_data:
+  private_data:

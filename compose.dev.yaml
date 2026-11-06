@@ -1,0 +1,33 @@
+name: hakordia-bedas-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hakordia
+      POSTGRES_USER: hakordia
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Atur DB_PASSWORD di .env}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["postgres_dev:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U hakordia"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:56379:6379"]
+    command: [redis-server, --appendonly, 'yes']
+    volumes: ["redis_dev:/data"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres_dev:
+    name: hakordia-bedas_postgres_dev
+  redis_dev:
+    name: hakordia-bedas_redis_dev

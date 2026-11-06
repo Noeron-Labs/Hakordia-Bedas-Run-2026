@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Ticket extends Model
+{
+    protected $guarded = [];
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    protected $hidden = ['private_data', 'access_token', 'qr_token', 'qr_hash', 'access_hash', 'identity_id'];
+
+    public function displayBib(): string
+    {
+        return $this->bib_code ? $this->bib_code.' '.$this->bib : $this->bib;
+    }
+
+    protected function casts(): array
+    {
+        return ['private_data' => 'encrypted:array', 'qr_token' => 'encrypted', 'access_token' => 'encrypted', 'consented_at' => 'immutable_datetime'];
+    }
+}
