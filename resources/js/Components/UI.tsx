@@ -16,6 +16,7 @@ import {
     CircleHelp,
     Mail,
     Tags,
+    ScrollText,
     X,
     type LucideIcon,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export function Header() {
                 <a href="/#race-kit">Race Kit</a>
                 <a href="/#panduan">Panduan</a>
                 <a href="/#faq">FAQ</a>
+                <Link href="/persuratan">Persuratan</Link>
                 <Link href="/cek-tiket">Cek Tiket</Link>
             </nav>
             <RegistrationLink header className="button button-small" />
@@ -59,7 +61,8 @@ export function Header() {
                     <a href="/#race-kit">Race Kit</a>
                     <a href="/#panduan">Panduan</a>
                     <a href="/#faq">FAQ</a>
-                <Link href="/cek-tiket">Cek Tiket</Link>
+                    <Link href="/persuratan">Persuratan</Link>
+                    <Link href="/cek-tiket">Cek Tiket</Link>
                 </nav>
             </details>
         </header>
@@ -81,6 +84,7 @@ export function Footer() {
                     <small>Hari Antikorupsi Sedunia 2026</small>
                 </p>
                 <Link href="/cek-tiket">Cek Tiket <ArrowUpRight size={16}/></Link>
+                <Link href="/persuratan">Persuratan <ArrowUpRight size={16}/></Link>
                 <Link href="/masuk">
                     Akses Petugas <ArrowUpRight size={16} />
                 </Link>
@@ -124,6 +128,7 @@ const adminIcons: Record<string, LucideIcon> = {
     information: Info,
     faqs: CircleHelp,
     invites: Mail,
+    logs: ScrollText,
     drafts: Mail,
 };
 export function StaffLayout({

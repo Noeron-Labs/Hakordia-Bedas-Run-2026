@@ -19,7 +19,7 @@ export default function ParticipantFields({ value, onChange, errors, policy, siz
         {guardianConsentRequired(value.birth_date, eventDate) && <section className="guardian-consent" aria-labelledby={`${prefix}-guardian-title`}>
             <h3 id={`${prefix}-guardian-title`}>Persetujuan orang tua/wali</h3>
             <p id={`${prefix}-guardian-help`}>Usia belum 17 tahun pada hari acara, {eventDate.split('-').reverse().join('/')}. Unggah surat yang sudah ditandatangani orang tua/wali.</p>
-            <a className="text-link" href="/documents/contoh-persetujuan-wali.html" target="_blank" rel="noopener noreferrer">Buka contoh surat untuk dicetak ↗</a>
+            <a className="text-link" href="/documents/surat-persetujuan-orang-tua.pdf" target="_blank" rel="noopener noreferrer">Buka surat persetujuan orang tua untuk dicetak ↗</a>
             <Field label="Surat persetujuan orang tua/wali" error={errors.guardian_consent} hint="PDF, JPG, atau PNG · maksimal 5 MB. Tidak perlu melampirkan KTP/KK.">
                 <input id={`${prefix}-guardian-consent`} type="file" aria-invalid={!!errors.guardian_consent} aria-describedby={`${prefix}-guardian-help`} accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required={!value.guardian_consent} onChange={event => {
                     const file = event.target.files?.[0] ?? null;

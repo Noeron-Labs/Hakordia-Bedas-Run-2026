@@ -108,6 +108,33 @@ class Operations
         }, 3);
     }
 
+    public function scanBooth(int $booth, string $token, string $key, int $user): void
+    {
+        DB::transaction(function () use ($booth, $token, $key, $user) {
+            $display = Booth::lockForUpdate()->findOrFail($booth);
+            $ticket = $this->ticket($token);
+            $receipt = Audit::where('action', 'booth.scanned')->where('subject', $booth.':'.$key)->first();
+            if ($receipt) {
+                abort_unless(($receipt->private_data['ticket_id'] ?? null) === $ticket->id, 422, 'Kode permintaan sudah digunakan.');
+
+                return;
+            }
+            $previous = BoothEntry::where('booth_id', $booth)->where('request_key', $key)->first();
+            if ($previous) {
+                abort_unless($previous->ticket_id === $ticket->id, 422, 'Kode permintaan sudah digunakan.');
+
+                return;
+            }
+            $this->enqueue($booth, $token, $key);
+            $entry = BoothEntry::where('booth_id', $booth)->where('ticket_id', $ticket->id)->whereIn('status', ['queued', 'showing'])->firstOrFail();
+            if ($entry->status !== 'showing' || $display->current_ticket_id !== $ticket->id) {
+                $this->control($booth, 'show', $entry->id, $user);
+            }
+            // Simpan juga retry scan yang memakai entri aktif tanpa membuat riwayat peserta ganda.
+            Audit::create(['user_id' => $user, 'action' => 'booth.scanned', 'subject' => $booth.':'.$key, 'private_data' => ['ticket_id' => $ticket->id]]);
+        }, 3);
+    }
+
     public function control(int $id, string $command, ?string $entry, int $user): void
     {
         DB::transaction(function () use ($id, $command, $entry, $user) {

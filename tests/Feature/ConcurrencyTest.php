@@ -166,6 +166,26 @@ class ConcurrencyTest extends TestCase
         }
     }
 
+    public function test_simultaneous_booth_scans_and_retries_leave_one_current_display(): void
+    {
+        [$institution, , $allocation] = $this->fixture();
+        $service = app(Registration::class);
+        $operator = $this->admin();
+        $first = $this->issue($service, $service->reserve($this->input($institution, $allocation, 1), 'one')->id, 'one', $this->answers());
+        $second = $this->issue($service, $service->reserve($this->input($institution, $allocation, 2), 'two')->id, 'two', $this->answers());
+        $booth = Booth::create(['name' => 'Scan bersamaan', 'display_token' => str_repeat('e', 64), 'display_hash' => hash('sha256', str_repeat('e', 64))]);
+        $one = ['scanBooth', ['booth' => $booth->id, 'token' => $first->qr_token, 'key' => (string) Str::uuid(), 'user' => $operator->id]];
+        $two = ['scanBooth', ['booth' => $booth->id, 'token' => $second->qr_token, 'key' => (string) Str::uuid(), 'user' => $operator->id]];
+        $results = $this->race([$one, $one, $two, $two]);
+        $this->assertCount(4, array_filter($results, fn ($result) => $result['ok']));
+        $this->assertDatabaseCount('booth_entries', 2);
+        $this->assertSame(1, BoothEntry::where('status', 'showing')->count());
+        $this->assertSame(1, BoothEntry::where('status', 'done')->count());
+        $this->assertSame($booth->fresh()->current_ticket_id, BoothEntry::where('status', 'showing')->sole()->ticket_id);
+        $this->assertSame(2, Audit::where('action', 'booth.show')->count());
+        $this->assertDatabaseCount('pickups', 0);
+    }
+
     public function test_twelve_connections_compete_for_last_slot(): void
     {
         [$i,$b,$a] = $this->fixture(1);

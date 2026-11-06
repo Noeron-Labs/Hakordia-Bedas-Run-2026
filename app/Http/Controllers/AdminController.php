@@ -42,20 +42,38 @@ class AdminController extends Controller
         $section = $r->route('section', 'summary');
         $pages = config('admin.pages');
         abort_unless(isset($pages[$section]), 404);
+        if ($section === 'logs') {
+            return Inertia::render('SystemLogs', [
+                'logs' => Audit::query()->leftJoin('users', 'users.id', '=', 'audits.user_id')
+                    ->orderByDesc('audits.id')->select('audits.id', 'audits.action', 'audits.subject', 'audits.reason', 'audits.created_at', 'users.name as actor')
+                    ->paginate(50)->onEachSide(1),
+            ]);
+        }
         $now = Registration::time();
+        $settings = EventSetting::findOrFail(1);
+        $allocations = Allocation::all()->map(fn ($a) => [...$a->toArray(), ...$service->counts($a, $now)]);
 
         return Inertia::render('Admin', [
             'name_policy' => ParticipantName::policy(),
             'section' => $section, 'page_title' => $pages[$section]['label'],
             'bib_series' => DB::table('bib_series')->get()->map(fn ($s) => [...(array) $s, 'locked' => DB::table('bib_numbers')->where('lane', $s->lane)->exists() || Reservation::where('bib_lane', $s->lane)->exists()]),
             'drafts' => $section === 'drafts' ? Invitation::whereNotNull('draft_data')->orderByDesc('id')->get()->map(fn ($d) => [...$d->only('id', 'name', 'batch_id', 'allocation_id', 'institution_id', 'institution_name', 'active', 'expires_at'), 'bib' => DB::table('bib_numbers')->where('invitation_id', $d->id)->value('bib'), 'used' => Reservation::where('invitation_id', $d->id)->exists(), 'rejected' => Reservation::where('invitation_id', $d->id)->where('status', 'rejected')->exists(), ...$d->counts($now)]) : [],
-            'settings' => EventSetting::findOrFail(1), 'institutions' => ($section === 'institutions' ? Institution::whereNotNull('prefix')->orderBy('name')->get() : ($section === 'invites' ? Institution::whereIn('id', Invitation::whereNotNull('institution_id')->select('institution_id'))->get(['id', 'name']) : collect()))->map(fn ($i) => [...$i->toArray(), 'held' => Reservation::where('institution_id', $i->id)->where('status', 'held')->where('expires_at', '>', $now)->count()]),
+            'settings' => $settings, 'institutions' => ($section === 'institutions' ? Institution::whereNotNull('prefix')->orderBy('name')->get() : ($section === 'invites' ? Institution::whereIn('id', Invitation::whereNotNull('institution_id')->select('institution_id'))->get(['id', 'name']) : collect()))->map(fn ($i) => [...$i->toArray(), 'held' => Reservation::where('institution_id', $i->id)->where('status', 'held')->where('expires_at', '>', $now)->count()]),
             'activities' => Activity::all(), 'participant_types' => ParticipantType::all(), 'batches' => Batch::orderByDesc('id')->get(),
-            'allocations' => Allocation::all()->map(fn ($a) => [...$a->toArray(), ...$service->counts($a, $now)]),
-            'users' => User::orderBy('name')->get(['id', 'name', 'email', 'role', 'active']),
-            'booths' => Booth::all()->map(fn ($b) => [...$b->only('id', 'name'), 'display_url' => url('/display/'.$b->display_token)]),
-            'summary' => ['pending' => Reservation::where('status', 'submitted')->count(), 'tickets' => Ticket::count(), 'held' => Reservation::where('status', 'held')->where('expires_at', '>', $now)->count(), 'picked_up' => Pickup::whereNull('revoked_at')->count(), 'allocated' => Allocation::sum('quota')],
-            'audits' => Audit::orderByDesc('id')->limit(30)->get(),
+            'allocations' => $allocations,
+            'users' => $section === 'users' ? User::orderBy('name')->get(['id', 'name', 'email', 'role', 'active']) : [],
+            'booths' => $section === 'booths' ? Booth::all()->map(fn ($b) => [...$b->only('id', 'name'), 'display_url' => url('/display/'.$b->display_token)]) : [],
+            'summary' => $section === 'summary' ? function () use ($allocations, $settings, $now) {
+                $jerseys = Ticket::where('status', 'valid')->selectRaw('jersey_size, COUNT(*) AS total')->groupBy('jersey_size')->pluck('total', 'jersey_size');
+
+                return [
+                    'tickets' => (int) $allocations->sum('issued'), 'valid_tickets' => (int) $jerseys->sum(),
+                    'pending' => (int) $allocations->sum('pending'), 'held' => (int) $allocations->sum('held'), 'allocated' => (int) $allocations->sum('quota'),
+                    'picked_up' => Pickup::whereNull('revoked_at')->whereIn('ticket_id', Ticket::where('status', 'valid')->select('id'))->count(),
+                    'jerseys' => collect($settings->jersey_sizes)->merge($jerseys->keys())->unique()->values()->map(fn ($size) => ['size' => $size, 'count' => (int) $jerseys->get($size, 0)]),
+                    'updated_at' => $now->toIso8601String(),
+                ];
+            } : null,
             'invitations' => $section === 'invites' ? Invitation::whereNull('draft_data')->orderByDesc('id')->get()->map(fn ($invitation) => [...$invitation->toArray(), ...$invitation->counts($now), 'can_copy_link' => $invitation->getRawOriginal('token') !== null, 'expired' => $invitation->expires_at <= $now, 'used' => Reservation::where('invitation_id', $invitation->id)->exists()]) : [],
         ]);
     }

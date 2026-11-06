@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Allocation;
 use App\Models\Audit;
 use App\Models\Booth;
 use App\Models\BoothEntry;
@@ -92,6 +91,65 @@ class OperationsTest extends TestCase
         $this->assertSame($first->id, $booth->fresh()->current_ticket_id);
         $ops->control($booth->id, 'next', null, $user->id);
         $this->assertSame($second->id, $booth->fresh()->current_ticket_id);
+    }
+
+    public function test_booth_scan_displays_immediately_and_late_retries_never_replace_the_next_participant(): void
+    {
+        [$institution, , $allocation] = $this->fixture();
+        $service = app(Registration::class);
+        $first = $this->issue($service, $service->reserve($this->input($institution, $allocation, 1), 'first')->id, 'first', $this->answers());
+        $second = $this->issue($service, $service->reserve($this->input($institution, $allocation, 2), 'second')->id, 'second', $this->answers());
+        $booth = Booth::create(['name' => 'Scan langsung', 'display_token' => str_repeat('f', 64), 'display_hash' => hash('sha256', str_repeat('f', 64))]);
+        $operator = User::factory()->create(['role' => 'booth']);
+        $url = '/petugas/booth/'.$booth->id.'/antrean';
+        $key = (string) Str::uuid();
+        $this->actingAs($operator)->postJson($url, ['token' => $first->qr_token, 'request_key' => $key])
+            ->assertOk()->assertJsonPath('current.id', $first->id)->assertJsonPath('entries.0.status', 'showing');
+        $this->getJson('/display/'.$booth->display_token.'/state')->assertOk()->assertExactJson(['current' => app(Operations::class)->poster($first)]);
+        $duplicate = (string) Str::uuid();
+        $this->postJson($url, ['token' => $first->qr_token, 'request_key' => $duplicate])->assertOk();
+        $this->assertDatabaseCount('booth_entries', 1);
+        $this->assertSame(1, Audit::where('action', 'booth.show')->count());
+        $this->postJson($url, ['token' => $second->qr_token, 'request_key' => (string) Str::uuid()])->assertOk()->assertJsonPath('current.id', $second->id);
+        $this->postJson($url, ['token' => $first->qr_token, 'request_key' => $key])->assertOk()->assertJsonPath('current.id', $second->id);
+        $this->postJson($url, ['token' => $first->qr_token, 'request_key' => $duplicate])->assertOk()->assertJsonPath('current.id', $second->id);
+        $this->postJson($url, ['token' => $second->qr_token, 'request_key' => $key])->assertUnprocessable();
+        $this->assertDatabaseCount('booth_entries', 2);
+        $this->assertDatabaseHas('booth_entries', ['ticket_id' => $first->id, 'status' => 'done']);
+        $this->assertSame(1, BoothEntry::where('status', 'showing')->count());
+        $this->assertDatabaseCount('pickups', 0);
+        $this->postJson($url, ['token' => $first->qr_token, 'request_key' => (string) Str::uuid()])->assertOk()->assertJsonPath('current.id', $first->id);
+        $this->assertDatabaseCount('booth_entries', 3);
+        $this->postJson('/petugas/booth/'.$booth->id.'/kontrol', ['command' => 'reset'])->assertOk()->assertJsonPath('current', null);
+        $operator->update(['active' => false]);
+        $this->actingAs($operator->fresh())->postJson($url, ['token' => $first->qr_token, 'request_key' => (string) Str::uuid()])->assertForbidden();
+    }
+
+    public function test_failed_display_rolls_back_scan_entry_and_leaves_current_poster_intact(): void
+    {
+        [$institution, , $allocation] = $this->fixture();
+        $service = app(Registration::class);
+        $ticket = $this->issue($service, $service->reserve($this->input($institution, $allocation), 'rollback')->id, 'rollback', $this->answers());
+        $operator = $this->admin();
+        $booth = Booth::create(['name' => 'Rollback scan', 'display_token' => str_repeat('d', 64), 'display_hash' => hash('sha256', str_repeat('d', 64))]);
+        $ops = new class extends Operations
+        {
+            public function control(int $id, string $command, ?string $entry, int $user): void
+            {
+                parent::control($id, $command, $entry, $user);
+                throw new \RuntimeException('Gagal sintetis setelah update display');
+            }
+        };
+        try {
+            $ops->scanBooth($booth->id, $ticket->qr_token, (string) Str::uuid(), $operator->id);
+            $this->fail('Seharusnya gagal');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Gagal sintetis setelah update display', $error->getMessage());
+        }
+        $this->assertNull($booth->fresh()->current_ticket_id);
+        $this->assertDatabaseCount('booth_entries', 0);
+        $this->assertSame(0, Audit::where('action', 'booth.show')->count());
+        $this->assertSame(0, Audit::where('action', 'booth.scanned')->count());
     }
 
     public function test_display_identifies_all_categories_without_exposing_medical_or_contact_data(): void

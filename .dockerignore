@@ -18,6 +18,7 @@ Logo
 Maskot
 Mendali & Race Kit
 *.pdf
+!public/documents/*.pdf
 .DS_Store
 output
 tmp

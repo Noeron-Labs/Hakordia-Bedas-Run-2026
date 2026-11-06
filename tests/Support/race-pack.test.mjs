@@ -52,6 +52,7 @@ function selectRepresentative(tree) {
 
 test('diwakilkan membuka tepat tiga isian, dua wajib dan catatan opsional',async()=>{
     const tree=selectRepresentative(await scanned());
+    assert.equal(find(tree,node=>node.type?.name==='Scanner').props.continuous,true);
     const html=renderToStaticMarkup(tree);
     for(const label of ['Nama Lengkap Wakil','Nomor WhatsApp Wakil','Catatan Petugas (opsional)'])assert.ok(html.includes(label));
     for(const name of ['representative_name','representative_whatsapp'])assert.equal(find(tree,node=>node.props?.name===name).props.required,true);

@@ -320,7 +320,7 @@ test('unggahan wajib muncul untuk anak pada Umum maupun Undangan, nama berkas te
         const html = render({reservation:hold, invitation, draft:{name:'Anak Sintetis',birth_date:'2010-01-01'}});
         assert.match(html,/Usia belum 17 tahun/);
         assert.match(html,/<input[^>]*type="file"[^>]*required/);
-        assert.match(html,/contoh-persetujuan-wali.html/);
+        assert.match(html,/surat-persetujuan-orang-tua.pdf/);
         assert.match(html,/maksimal 5 MB/);
         assert.doesNotMatch(render({reservation:hold,invitation,draft:{birth_date:'2009-12-12'}}),/type="file"/);
     }

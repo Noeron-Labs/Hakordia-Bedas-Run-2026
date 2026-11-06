@@ -63,7 +63,24 @@ test('detail memiliki halaman sendiri, data dikelompokkan dan tautan kembali mem
         columns:[{key:'nik',label:'NIK',group:'Identitas'},{key:'birth_date',label:'Tanggal Lahir',group:'Identitas'},{key:'pickup_note',label:'Catatan Petugas',group:'Race Pack'}],
         back_url:'/admin/peserta?pickup=not_collected&page=2',
     }));
-    for(const text of ['Identitas','Race Pack','0000000000000031','01/01/2000','Catatan &lt;sintetis&gt;','No pada daftar'])assert.ok(html.includes(text),text);
+    for(const text of ['Identitas','Race Pack','0000000000000031','01/01/2000','Catatan &lt;sintetis&gt;'])assert.ok(html.includes(text),text);
+    assert.doesNotMatch(html,/No pada daftar/);
     assert.match(html,/Kembali ke Daftar Peserta/);
     assert.match(html,/href="\/admin\/peserta\?pickup=not_collected&amp;page=2"/);
+});
+
+test('Hubungan Peserta hanya tampil bila ada pasangan, termasuk pendamping dan pasangan belum memiliki BIB',()=>{
+    const columns=[{key:'name',label:'Nama Lengkap Peserta',group:'Identitas'},{key:'role',label:'Peran Peserta',group:'Hubungan Peserta'},{key:'partner_name',label:'Nama Pasangan Peserta/Pendamping',group:'Hubungan Peserta'},{key:'partner_bib',label:'BIB Pasangan',group:'Hubungan Peserta'}];
+    const render=participant=>renderToStaticMarkup(createElement(ParticipantDetail,{participant:{name:'Peserta Sintetis',role:'Peserta utama',...participant},columns,back_url:'/admin/peserta'}));
+    for(const participant of [{partner_name:null,partner_bib:null},{partner_name:'',partner_bib:''}]) {
+        const html=render(participant);
+        assert.match(html,/Identitas/);
+        assert.doesNotMatch(html,/Hubungan Peserta|Peran Peserta|Nama Pasangan Peserta\/Pendamping|BIB Pasangan/);
+    }
+    for(const participant of [{partner_name:'Pendamping Sintetis',partner_bib:'F2 70001'},{partner_name:'Pendamping Menunggu',partner_bib:null},{role:'Pendamping',partner_name:'Peserta Utama Sintetis',partner_bib:'M2 70002'}]) {
+        const html=render(participant);
+        assert.match(html,/Hubungan Peserta/);
+        assert.ok(html.includes(participant.partner_name));
+        assert.ok(html.includes(participant.role||'Peserta utama'));
+    }
 });

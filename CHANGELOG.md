@@ -2,6 +2,20 @@
 
 ## Belum dirilis
 
+- Stabilkan scroll landing mobile: hero memakai tinggi viewport kecil yang stabil, animasi masuk section tidak berulang saat scroll balik, dan parallax per-scroll dinonaktifkan pada perangkat sentuh sambil mempertahankan reveal.
+
+- Samakan tinggi kartu detail peserta pada setiap baris desktop agar tepi bawahnya sejajar.
+
+- Hilangkan No pada daftar dari detail peserta; sembunyikan Hubungan Peserta bila tidak memiliki pasangan peserta/pendamping.
+
+- Kamera race pack juga tetap aktif setelah scan/konfirmasi, memakai pencegahan QR berulang dan penguncian selama request yang sama dengan photobooth.
+
+- Scan operator photo booth langsung mengganti poster secara atomik, kamera tetap aktif, dan scan berulang/retry dicegah. Scanner fisik mode keyboard mendukung Enter/Tab, fokus otomatis dan input berulang tanpa klik tambahan.
+
+- Ringankan landing dengan pratinjau rute responsif, video hero yang ditunda dan berhenti saat tidak terlihat, serta pekerjaan parallax hanya pada section yang bergerak. Aktifkan gzip CSS/JS dan cache aset build ber-hash pada Nginx; gambar rute resolusi penuh tetap tersedia lewat Perbesar peta.
+- Sejajarkan judul, garis/ikon dan awal gambar pada tiga kolom Participant Benefits, termasuk saat judul medali membungkus. Mobile tetap satu kolom.
+- Ubah Ringkasan menjadi dashboard dengan indikator peserta/validasi/kuota, jumlah jersey per ukuran dari tiket valid, progres race pack, dan tabel kapasitas batch. Pindahkan audit ke menu Log Sistem khusus admin dengan pagination 50 aktivitas per halaman.
+- Tambahkan halaman Persuratan dengan tiga PDF resmi yang dapat dilihat/diunduh, tautan navigasi desktop/mobile/footer, serta surat orang tua resmi pada formulir peserta belum 17 tahun. Sertakan PDF publik pada build Docker.
 - Perbaiki mixed content setelah deployment di belakang proxy: URL aset Vite dan redirect Laravel mengikuti HTTPS pada APP_URL untuk environment production. HTTP lokal tetap bekerja; daftar trusted proxy tidak diperluas. Perlu redeploy image, tanpa migration/reset database.
 
 ## v0.1.0 — 6 November 2026

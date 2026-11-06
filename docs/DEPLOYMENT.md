@@ -18,6 +18,10 @@ AppServiceProvider kini memastikan URL hasil generator Laravel (termasuk tag Vit
 
 Setelah source perbaikan masuk main, lakukan Redeploy dari Coolify agar image app/web berasal dari source terbaru. Jika cache konfigurasi pernah dibuat, jalankan `php artisan config:clear` pada terminal app sebelum pemeriksaan ulang; cache runtime berada di container masing-masing. Muat ulang halaman dengan hard refresh. Periksa HTML publik agar seluruh URL build menggunakan https dan respons aset 200. Perubahan ini tidak memerlukan migration, reset, penggantian APP_KEY/HMAC atau pembuatan admin ulang.
 
+### Aset landing dan cache Nginx
+
+Revisi performa 6 November 2026 memerlukan build ulang image web bersama bundle terbaru. Nginx mengirim CSS/JavaScript pada `/build/assets/` dengan gzip dan `Cache-Control: public, max-age=31536000, immutable`; nama ber-hash berubah setiap isi bundle berubah. Aset tanpa hash pada `/assets/` dan `/fonts/` tetap memakai cache tujuh hari. Bila mengganti isi aset tanpa mengganti namanya, lakukan purge URL terkait pada CDN atau gunakan nama baru. Pratinjau rute memakai delapan URL baru, sementara tautan pembesaran tetap ke gambar asli. HTML/Inertia dan endpoint privat tetap no-store; jangan aktifkan Cache Everything untuk aplikasi. Uji gzip/header pada domain sesudah redeploy karena proxy/CDN dapat memodifikasinya. Tidak ada migration atau perubahan environment untuk optimasi ini.
+
 ## Environment rahasia
 
 Isi melalui environment Coolify (bukan source Git):
@@ -162,3 +166,10 @@ Build ulang app/web agar php.ini dan nginx.conf terbaru aktif: upload_max_filesi
 Berkas baru dikirim bersama formulir akhir: memilih file, batal, atau expiry pada browser tidak membuat file aplikasi permanen. Kegagalan kirim/paket dan retry menghapus berkas kiriman yang tidak dipakai. Scheduler harian `app:prune-guardian-consents` membersihkan berkas tanpa referensi yang berumur lebih dari 24 jam (misalnya proses mati sebelum commit); tidak menghapus berkas pengajuan menunggu/valid/ditolak. Kebijakan retensi pengajuan belum ditetapkan panitia. Jalankan scheduler dengan volume dan APP_KEY yang sama. Kehilangan volume atau APP_KEY membuat lampiran tidak dapat dipulihkan dari database saja. Jangan kembali ke rilis lama yang mengirim seluruh private_data ke detail tanpa whitelist lampiran.
 
 Contoh surat dapat dicetak dari /documents/contoh-persetujuan-wali.html. Pemeriksaan otomatis memeriksa usia, format dan ukuran berkas; isi dan tanda tangan tetap diperiksa admin. Docker/image, proxy upload 12 MB, backup/restore volume dan deployment VPS belum diverifikasi untuk rilis ini.
+
+
+## Revisi 7 November 2026 — Scan photobooth langsung tampil
+
+Rilis controller/service dan bundle frontend bersama, lalu muat ulang halaman operator serta display yang sudah terbuka. Tidak ada migration, dependency, perubahan token QR, environment atau konfigurasi booth baru. Endpoint antrean operator sekarang langsung mengaktifkan poster dalam transaksi yang sama; tombol manual tetap untuk antrean lama/riwayat. Monitor masih polling sekitar satu detik. Hindari scan berikutnya sebelum foto selesai karena poster langsung diganti.
+
+Scanner USB/Bluetooth harus dikonfigurasi mode keyboard/HID dengan akhiran Enter atau Tab, mengirim token QR tiket tanpa prefix tambahan. Browser harus aktif; fokus dalam isian lain tidak ditangkap otomatis. Kamera memerlukan HTTPS/izin browser dan tetap aktif hanya selama halaman operator terbuka; hentikan bila tidak digunakan. Uji perangkat kamera/scanner acara dan latensi monitor pada domain HTTPS sesudah redeploy. Tes otomatis menggunakan mock kamera/keyboard dan concurrency PostgreSQL lokal, bukan sertifikasi perangkat keras atau load test VPS. Audit booth.scanned menyimpan receipt retry terenkripsi tanpa token QR; jangan menghapus audit operasional sebagai cara memperbarui rilis.

@@ -69,7 +69,7 @@ export default function RacePack() {
     return <StaffLayout title="Pengambilan Race Pack">
         <Notice>Pindai tiket, periksa penerima, lalu serahkan perlengkapan dan konfirmasikan pengambilan.</Notice>
         <div className="operation-grid">
-            <section className="panel"><h2>Periksa tiket</h2><Scanner onScan={scan} disabled={busy} />{busy && <p role="status">Memeriksa server…</p>}{error && <Notice error>{error}</Notice>}</section>
+            <section className="panel"><h2>Periksa tiket</h2><Scanner onScan={scan} disabled={busy} continuous />{busy && <p role="status">Memeriksa server…</p>}{error && <Notice error>{error}</Notice>}</section>
             <section className="panel pickup-panel" aria-label="Detail pengambilan race pack">{data ? <>
                 <div className="pickup-participant">
                     <span className="pickup-verified"><CheckCircle2 size={16} aria-hidden="true" />Peserta terverifikasi</span>

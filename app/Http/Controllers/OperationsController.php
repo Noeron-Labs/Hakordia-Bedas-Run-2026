@@ -58,9 +58,9 @@ class OperationsController extends Controller
     public function enqueue(Request $r, int $id, Operations $ops)
     {
         $data = $r->validate(['token' => 'required|string|size:64', 'request_key' => 'required|uuid']);
-        $ops->enqueue($id, $data['token'], $data['request_key']);
+        $ops->scanBooth($id, $data['token'], $data['request_key'], $r->user()->id);
 
-        return response()->json(['message' => 'Peserta masuk antrean.']);
+        return $this->state($id, $ops);
     }
 
     public function control(Request $r, int $id, Operations $ops)
@@ -68,7 +68,7 @@ class OperationsController extends Controller
         $data = $r->validate(['command' => 'required|in:show,next,remove,reset', 'entry' => 'nullable|uuid']);
         $ops->control($id, $data['command'], $data['entry'] ?? null, $r->user()->id);
 
-        return response()->json(['message' => 'Display diperbarui.']);
+        return $this->state($id, $ops);
     }
 
     private function displayBooth(string $token): Booth

@@ -8,6 +8,7 @@ import InvitationDrafts, {
 } from "../Components/InvitationDrafts";
 import type { NamePolicy } from "../lib/participantName";
 import Faqs from "../Components/Faqs";
+import Dashboard, { type DashboardSummary } from "../Components/Dashboard";
 import Invitations, { type InvitationRow } from "../Components/Invitations";
 type Row = { id: number; [key: string]: any };
 type Props = {
@@ -25,14 +26,7 @@ type Props = {
     allocations: Row[];
     users: Row[];
     booths: Row[];
-    audits: Row[];
-    summary: {
-        pending: number;
-        tickets: number;
-        held: number;
-        picked_up: number;
-        allocated: number;
-    };
+    summary: DashboardSummary | null;
 };
 const titles: Record<string, string> = {
     institutions: "Instansi & BIB",
@@ -176,127 +170,11 @@ export default function Admin(p: Props) {
     const batch = (id: number) => p.batches.find((i) => i.id === id)?.name;
     return (
         <StaffLayout title={p.page_title}>
-            {tab === "summary" && (
-                <>
-                    <div className="metric-grid">
-                        {[
-                            ["Total Alokasi", p.summary.allocated],
-                            ["Tiket Terbit", p.summary.tickets],
-                            ["Reservasi Aktif", p.summary.held],
-                            ["Menunggu Validasi", p.summary.pending],
-                            [
-                                "Tersedia",
-                                Math.max(
-                                    0,
-                                    p.summary.allocated -
-                                        p.summary.tickets -
-                                        p.summary.held - p.summary.pending,
-                                ),
-                            ],
-                            ["Race Pack Diambil", p.summary.picked_up],
-                        ].map(([k, v]) => (
-                            <div className="metric" key={k}>
-                                <span>{k}</span>
-                                <strong>{v}</strong>
-                            </div>
-                        ))}
-                    </div>
-                    {/* <Notice>
-                        Jadwal dan kuota pendaftaran mengikuti alokasi yang Anda
-                        atur. Penutupan normal batch tetap mengizinkan reservasi
-                        aktif selesai sampai kedaluwarsa.
-                    </Notice> */}
-                    <section className="panel">
-                        <h2>Statistik per batch dan aktivitas</h2>
-                        <div className="table-wrap">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Batch / Aktivitas</th>
-                                        <th>Jenis peserta</th>
-                                        <th>Kuota</th>
-                                        <th>Terbit</th>
-                                        <th>Ditahan</th>
-                                        <th>Tersedia</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {p.allocations.map((a) => (
-                                        <tr key={a.id}>
-                                            <td>
-                                                {batch(a.batch_id)}
-                                                <small>
-                                                    {activity(a.activity_id)} ·{" "}
-                                                    {
-                                                        p.participant_types.find(
-                                                            (t) =>
-                                                                t.id ===
-                                                                a.participant_type_id,
-                                                        )?.name
-                                                    }
-                                                </small>
-                                            </td>
-                                            <td>
-                                                {
-                                                    p.participant_types.find(
-                                                        (t) =>
-                                                            t.id ===
-                                                            a.participant_type_id,
-                                                    )?.name
-                                                }
-                                            </td>
-                                            <td>{a.quota}</td>
-                                            <td>{a.issued}</td>
-                                            <td>{a.held} aktif · {a.pending} menunggu validasi</td>
-                                            <td>{a.available}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                            {!p.allocations.length && (
-                                <p className="empty">
-                                    Belum ada alokasi. Mulai dari instansi,
-                                    ukuran kaos, lalu batch dan kuota.
-                                </p>
-                            )}
-                        </div>
-                    </section>
-                    <section className="panel">
-                        <h2>Audit terakhir</h2>
-                        <div className="table-wrap">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Waktu</th>
-                                        <th>Petugas</th>
-                                        <th>Tindakan</th>
-                                        <th>Subjek / alasan</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {p.audits.map((a) => (
-                                        <tr key={a.id}>
-                                            <td>{wib(a.created_at)}</td>
-                                            <td>
-                                                {p.users.find(
-                                                    (u) => u.id === a.user_id,
-                                                )?.name || "Sistem"}
-                                            </td>
-                                            <td>{a.action}</td>
-                                            <td className="break">
-                                                {a.subject}
-                                                {a.reason && (
-                                                    <small>{a.reason}</small>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                </>
-            )}
+            {tab === "summary" && p.summary && <Dashboard summary={p.summary} allocations={p.allocations.map(a => ({
+                id: a.id, batch: batch(a.batch_id) || 'Batch', activity: activity(a.activity_id) || 'Kategori',
+                lane: p.participant_types.find(t => t.id === a.participant_type_id)?.name || '—',
+                quota: a.quota, issued: a.issued, held: a.held, pending: a.pending, available: a.available,
+            }))} />}
             {tab === "institutions" && <BibSettings series={p.bib_series} />}
             {tab === "drafts" && (
                 <InvitationDrafts

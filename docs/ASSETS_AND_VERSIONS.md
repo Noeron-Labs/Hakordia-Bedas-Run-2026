@@ -2,9 +2,35 @@
 
 ## Inspeksi aset
 
+### Surat publik — 6 November 2026
+
+Ketiga PDF satu halaman diperiksa melalui ekstraksi teks dan render visual; dokumen berupa formulir kosong/pemberitahuan panitia. Salinan publik identik secara SHA-256 dengan master lokal. Tidak mengubah redaksi, kolom, atau tanda tangan dokumen asli.
+
+| Master di `Asset/` | Salinan di `public/documents/` | Byte |
+| --- | --- | ---: |
+| `Surat Kuasa.pdf` | `surat-kuasa-pengambilan-race-pack.pdf` | 69.032 |
+| `Surat Persetujuan Orang Tua.pdf` | `surat-persetujuan-orang-tua.pdf` | 69.124 |
+| `Surat Perlindungan Data Pribadi.pdf` | `surat-pemberitahuan-perlindungan-data-pribadi.pdf` | 68.804 |
+
+Halaman `/persuratan` menautkan salinan lokal untuk dibuka/diunduh. Formulir anak memakai PDF persetujuan yang sama; contoh HTML lama tetap tersedia untuk kompatibilitas URL tetapi tidak lagi ditautkan dari formulir. Pengecualian `.dockerignore` hanya mengizinkan PDF pada `public/documents/`, tanpa memasukkan master atau upload privat ke image.
+
+### Pratinjau rute responsif — 6 November 2026
+
+Dua gambar asli 6188 × 3375 dipertahankan. Turunan dibuat dengan GD/WebP kualitas 88, rasio utuh tanpa crop, lalu kedua versi 1280 px diperiksa visual. Browser memilih satu ukuran sesuai lebar dan kepadatan layar; tidak mengunduh seluruh varian. Pada desktop QA, Network memperlihatkan pilihan 5K-2560. Perbesar peta tetap membuka gambar asli agar tulisan kecil dapat dizoom.
+
+| Lebar × tinggi | 5K (byte) | 2K/Parade (byte) |
+| --- | ---: | ---: |
+| 800 × 436 | 69.366 | 62.120 |
+| 1280 × 698 | 137.772 | 123.960 |
+| 1920 × 1047 | 222.640 | 198.856 |
+| 2560 × 1396 | 309.540 | 272.128 |
+| Asli 6188 × 3375 | 559.740 | 486.730 |
+
+SHA-256 asli 5K: `e9c14769e99409935eaff4c2c0a9c4fb7ffc0225427663fdcfe122d36a19899c`; 2K: `d4a8bd01ccb606b07ed5eae32e643d92542519429f311334e7010832f898542c`. Keduanya diperiksa ulang dan tidak berubah. Video hero dan poster juga tidak dikodekan ulang pada revisi ini; perubahan hanya waktu pemuatan/pemutaran. Tidak menambah dependensi runtime atau membawa master ke bundle.
+
 ### Inventaris aktif setelah repository cleaning — 6 November 2026
 
-Repository kini membawa **28 aset publik / 8.452.601 byte**. Delapan turunan lama (678.702 byte) serta favicon scaffold kosong dihapus setelah pemeriksaan source/CSS/backend/test dan salinan pemulihan di luar repository. Favicon aktif tetap logo-stacked.webp melalui app.blade.php. Bagian inventaris bertanggal di bawah merupakan riwayat; penyebutan turunan lama tidak berarti file tersebut masih dibawa rilis terbaru.
+Setelah cleaning terdapat 28 aset publik / 8.452.601 byte. Revisi performa menambah delapan pratinjau rute (1.396.382 byte), sehingga inventaris `public/assets` kini **36 file / 9.848.983 byte**; ini ukuran berkas tersimpan, bukan transfer satu kunjungan. Delapan turunan lama (678.702 byte) serta favicon scaffold kosong dihapus setelah pemeriksaan source/CSS/backend/test dan salinan pemulihan di luar repository. Favicon aktif tetap logo-stacked.webp melalui app.blade.php. Bagian inventaris bertanggal di bawah merupakan riwayat; penyebutan turunan lama tidak berarti file tersebut masih dibawa rilis terbaru.
 
 | Pemakaian | File aktif di public/assets |
 | --- | --- |
@@ -14,7 +40,7 @@ Repository kini membawa **28 aset publik / 8.452.601 byte**. Delapan turunan lam
 | Kegiatan dan poster kosong | mascot-run.webp, mascot-sprint.webp, mascot-wave.webp, mascot-cheer.webp, clouds.webp, city.webp, ribbon.webp |
 | Latar kegiatan | scene-green.webp, scene-blue.webp, scene-yellow.webp |
 | Galeri dan ukuran jersey | jersey-5k.webp, jersey-2k.webp, goodie-bag.webp, medal-full.webp, jersey-size-chart-short-sleeve.webp |
-| Gambar rute | rute-layout-5k.webp, rute-layout-2k.webp |
+| Gambar rute | rute-layout-5k.webp, rute-layout-2k.webp, masing-masing turunan -800/-1280/-1920/-2560.webp |
 | Monitor photo booth | photobooth-monitor-5k.webp, photobooth-monitor-2k.webp |
 
 Yang dihapus: bib-preview.webp, jersey-size-chart.webp, jersey.webp, mascot-inclusive.webp, medal.webp, pattern.webp, photobooth-2k.webp dan photobooth-5k.webp. Jersey 5K/2K tetap dipakai melalui URL dinamis; empat logo penyelenggara juga dipilih melalui data komponen. Font Barlow dan OFL tetap disertakan; contoh persetujuan wali pada public/documents tetap publik.

@@ -105,8 +105,8 @@ body:has(.landing-story) .site-header {
 }
 .story-intro {
     scroll-margin-top: var(--site-header-height);
+    min-height: calc(100vh - var(--site-header-height));
     min-height: calc(100svh - var(--site-header-height));
-    min-height: calc(100dvh - var(--site-header-height));
     background: #092b1b url("/assets/hero-poster.webp") center / cover;
     color: var(--cream);
     padding-top: clamp(24px, 4vh, 48px);
@@ -814,12 +814,15 @@ body:has(.landing-story) .site-header {
     display: grid;
     grid-template-columns: 1.4fr 0.8fr 1fr;
     align-items: stretch;
-    gap: 26px;
+    gap: 0 26px;
     margin: 35px 0;
 }
 .story-kit-gallery figure {
     margin: 0;
     min-width: 0;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
 }
 .story-kit-product {
     height: clamp(360px, 36vw, 500px);
@@ -1347,6 +1350,10 @@ body:has(.landing-story) .site-header {
         grid-template-columns: minmax(0, 1fr);
         gap: 36px;
         margin: 20px 0 30px;
+    }
+    .story-kit-gallery figure {
+        display: block;
+        grid-row: auto;
     }
     .story-kit-jersey {
         grid-column: 1 / -1;

@@ -8,6 +8,10 @@ Repository: [Noeron-Labs/Hakordia-Bedas-Run-2026](https://github.com/Noeron-Labs
 
 Clone baru sudah menyertakan seluruh turunan aset yang dipakai aplikasi. Master desain disimpan lokal/arsip panitia dan dikecualikan dari Git; minta arsip kepada pengelola sebelum mengubah desain. Lihat [inventaris aset](docs/ASSETS_AND_VERSIONS.md). Kredensial, data peserta, upload privat dan backup tidak termasuk repository. Versi awal `v0.1.0` tidak menyatakan production sudah siap.
 
+Halaman publik `/persuratan` menyediakan PDF resmi surat kuasa pengambilan race pack, persetujuan orang tua, dan pemberitahuan perlindungan data pribadi. Peserta dapat melihat di tab baru atau mengunduhnya melalui navigasi/footer. Salinan kosong berada di `public/documents/` dan ikut image Docker; unggahan surat peserta tetap privat.
+
+Ringkasan admin menampilkan indikator pendaftaran, kebutuhan jersey per ukuran dari tiket valid (termasuk pendamping), progres race pack dan kapasitas batch. Gunakan Perbarui data untuk memuat angka terbaru. Audit berada pada menu Log Sistem (`/admin/log-sistem`), khusus admin aktif, dengan pagination 50 aktivitas per halaman.
+
 ## Format BIB
 
 Tampilan BIB kini **M5 50001**, **F2 90001**, atau **M2 70001**: M/F mengikuti jenis kelamin, 5 = 5K, dan **2 = INCLUSIVE RUN 2K serta Integrity Parade**. Prefix tetap diatur admin; urutan empat digit tetap bersama per seri BIB dan tidak diulang per gender/kategori. Nomor khusus Undangan tetap dipesan melalui draf sebagai angka dasar; kode ditambahkan otomatis setelah validasi admin.
@@ -92,7 +96,11 @@ php artisan create:admin
 3. Buka **Pengaturan BIB** (`/admin/instansi`) dan atur tiga prefix: **Umum `5`, Undangan `9`, Disabilitas & Pendamping `7`** sebagai default instalasi baru, dengan urutan empat digit `0001–9999`. Prefix dikunci setelah pesanan nomor atau reservasi; BIB lama tetap berlaku. Master instansi Undangan dikelola terpisah melalui menu Instansi; prefix mengikuti kelompok peserta, bukan instansi.
 4. Buka **Batch & Jadwal**, pilih tab **Batch Umum** atau **Batch Undangan**, lalu buat batch draf dengan jadwal **WIB** masing-masing. Buat alokasi sesuai jalur: Umum hanya 5K; Undangan dapat 5K/2K/Parade. Batch lama campuran tetap ditandai sebagai batch lama dan tidak dipecah otomatis.
 5. Ubah batch ke Terjadwal/Dibuka. Jadwal tetap divalidasi server. Penutupan normal tidak membatalkan hold yang masih berlaku.
-6. Buat akun petugas race pack/operator booth sesuai peran. Menu Photo Booth pada `/admin/photo-booth` mengatur booth/display; menu Operator Photo Booth membuka antrean operasional. Admin dapat mengganti tautan display untuk mencabut akses perangkat lama.
+6. Buat akun petugas race pack/operator booth sesuai peran. Menu Photo Booth pada `/admin/photo-booth` mengatur booth/display; menu Operator Photo Booth memindai dan langsung menampilkan peserta pada monitor booth pilihan. Admin dapat mengganti tautan display untuk mencabut akses perangkat lama.
+
+Pada **Operator Photo Booth**, pilih booth lalu pindai QR. Peserta langsung menjadi poster aktif; monitor memperbarui melalui polling sekitar satu detik. Scan berikutnya mengganti peserta sebelumnya. Kamera yang diaktifkan tetap menyala sampai dihentikan atau meninggalkan halaman; jauhkan QR setelah terbaca sebelum scan berikutnya. Tampilkan Ulang/Poster Utama tetap tersedia, dan antrean lama masih dapat diproses. Scan tidak mengubah pengambilan race pack.
+
+Scanner USB/Bluetooth memakai **mode keyboard (HID)** dengan akhiran **Enter atau Tab**, mengirim kode QR tiket 64 karakter. Input siap fokus, dikosongkan setelah scan dan difokuskan kembali sesudah respons. Scanner juga dikenali saat fokus berada di luar isian; tidak mengambil ketikan pada isian lain. Tunggu indikator pemrosesan selesai sebelum scan berikutnya. Bila koneksi gagal, pindai ulang tiket yang sama untuk memastikan status; retry tidak menggandakan riwayat atau mengganti poster peserta berikutnya. Kamera race pack juga tetap menyala setelah membaca tiket atau konfirmasi. Jauhkan QR setelah terbaca dan selesaikan pengambilan sebelum scan peserta berikutnya; scan saja tetap tidak mencatat penyerahan. Kamera berhenti melalui Hentikan Kamera atau saat meninggalkan halaman.
 
 Display photo booth otomatis memilih template BIB resmi: `BIB MONITOR 5K NEW.png` untuk 5K dan `BIB MONITOR 2K NEW.png` untuk 2K serta Integrity Parade. Nama/BIB aktual tampil pada bidang tengah, dengan ukuran nama menyesuaikan ruang; logo dan gambar tetap utuh. Muat ulang halaman display yang sudah terbuka setelah memperbarui aplikasi; jika memakai image Docker, build ulang rilis. Revisi template ini tidak membutuhkan migrasi database.
 

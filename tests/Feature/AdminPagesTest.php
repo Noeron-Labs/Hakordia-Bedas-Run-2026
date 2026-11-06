@@ -16,8 +16,10 @@ class AdminPagesTest extends TestCase
     {
         $this->actingAs($this->admin());
         foreach (config('admin.pages') as $section => $page) {
-            if (in_array($section, ['reviews', 'institution_directory'])) {
-                $component = $section === 'reviews' ? 'ReviewSubmissions' : 'Institutions';
+            if (in_array($section, ['reviews', 'institution_directory', 'logs'])) {
+                $component = match ($section) {
+                    'reviews' => 'ReviewSubmissions', 'institution_directory' => 'Institutions', 'logs' => 'SystemLogs',
+                };
                 $this->get($page['path'])->assertOk()->assertInertia(fn (Assert $view) => $view
                     ->component($component)->where('admin_navigation.'.$section.'.path', $page['path']));
                 $this->get($page['path'])->assertOk()->assertInertia(fn (Assert $view) => $view->component($component));

@@ -41,6 +41,7 @@ try {
         'confirm' => $registration->approve($registration->submit($data['id'], $data['owner'], $data['input'])->id, User::findOrFail($data['reviewer']))->id,
         'expire' => $registration->expire(),
         'collect' => $ops->collect($data['token'], $data['user'], $data['input'] ?? [])['id'],
+        'scanBooth' => $ops->scanBooth($data['booth'], $data['token'], $data['key'], $data['user']),
         'enqueue' => $ops->enqueue($data['booth'], $data['token'], $data['key']),
     };
     echo json_encode(['ok' => true, 'result' => $result]);

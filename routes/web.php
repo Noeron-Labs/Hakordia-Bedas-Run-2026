@@ -13,6 +13,7 @@ use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [RegistrationController::class, 'home']);
+Route::inertia('/persuratan', 'Letters');
 Route::get('/cek-tiket', [SubmissionController::class, 'check']);
 Route::post('/cek-tiket', [SubmissionController::class, 'lookup'])->middleware('throttle:ticket_lookup');
 Route::get('/pendaftaran/{id}', [SubmissionController::class, 'receipt'])->whereUuid('id');

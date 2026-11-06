@@ -15,5 +15,6 @@ return [
         'faqs' => ['path' => '/admin/faq', 'label' => 'FAQ'],
         'drafts' => ['path' => '/admin/undangan-peserta', 'label' => 'Peserta Undangan'],
         'invites' => ['path' => '/admin/undangan-internal', 'label' => 'Undangan'],
+        'logs' => ['path' => '/admin/log-sistem', 'label' => 'Log Sistem'],
     ],
 ];

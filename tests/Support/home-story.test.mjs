@@ -91,7 +91,10 @@ test('peta rute memakai gambar resmi utuh dan menyediakan ukuran penuh untuk mob
     assert.doesNotMatch(section, /<iframe/);
     assert.match(section, /<figure[^>]*id="event-route-map"/);
     const image = section.match(/<img[^>]*>/)[0];
-    assert.match(image, /src="\/assets\/rute-layout-5k.webp"/);
+    assert.match(image, /src="\/assets\/rute-layout-5k-1280.webp"/);
+    assert.match(image, /srcSet="[^"]*rute-layout-5k-800.webp 800w[^"]*rute-layout-5k-2560.webp 2560w"/);
+    assert.match(image, /sizes="\(max-width: 700px\) calc\(100vw - 34px\)/);
+    assert.doesNotMatch(image, /(?:src|srcSet)="[^"]*rute-layout-5k\.webp/);
     assert.match(image, /alt="Peta rute HAKORDIA BEDAS RUN 5K/);
     assert.match(image, /width="6188" height="3375"/);
     assert.match(image, /loading="lazy" decoding="async"/);
@@ -119,6 +122,16 @@ test('pilihan gabungan 2K dan Integrity Parade memakai jalur sumber tanpa mengub
     assert.equal(eventRoutes['2k'].image, '/assets/rute-layout-2k.webp');
     assert.equal(eventRoutes['5k'].image, '/assets/rute-layout-5k.webp');
     for (const route of Object.values(eventRoutes)) assert.ok((await stat(new URL(`../../public${route.image}`, import.meta.url))).size < 650000);
+    for (const route of Object.values(eventRoutes)) {
+        assert.ok(route.srcSet.includes(route.preview));
+        for (const candidate of route.srcSet.split(', ')) {
+            const [path, descriptor] = candidate.split(' ');
+            const file = await readFile(new URL(`../../public${path}`, import.meta.url));
+            assert.equal(file.subarray(8, 12).toString(), 'WEBP');
+            assert.ok(file.length < 330000);
+            assert.match(descriptor, /^(800|1280|1920|2560)w$/);
+        }
+    }
     const html = render();
     for (const [key, route] of Object.entries(eventRoutes)) {
         assert.ok(html.includes(route.label.replaceAll('&', '&amp;')));

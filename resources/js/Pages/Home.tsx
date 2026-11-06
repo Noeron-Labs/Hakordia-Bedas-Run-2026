@@ -77,6 +77,7 @@ export default function Home({
                     className="story-scene story-intro"
                     id="tentang"
                     data-scene="tentang"
+                    data-parallax
                     aria-labelledby="event-title"
                 >
                     <HeroVideo />
@@ -170,7 +171,7 @@ export default function Home({
                                 kesempatan untuk berolahraga sekaligus
                                 menyuarakan komitmen bersama melawan korupsi.
                                 Setiap langkah membawa pesan yang sama:
-                                menjunjung kejujuran, menolak korupsi, dan
+                                menjunjung tinggi kejujuran, menolak korupsi, dan
                                 membangun Kabupaten Bandung yang berintegritas.
                             </p>
                         </div>
@@ -275,6 +276,7 @@ export default function Home({
                     className="story-scene story-run"
                     id="aktivitas"
                     data-scene="aktivitas"
+                    data-parallax
                     aria-labelledby="run-title"
                 >
                     <div className="story-scene-grid">
@@ -346,6 +348,7 @@ export default function Home({
                     className="story-scene story-inclusive"
                     id="inklusif"
                     data-scene="inklusif"
+                    data-parallax
                     aria-labelledby="inclusive-title"
                 >
                     <div className="story-scene-grid">
@@ -416,6 +419,7 @@ export default function Home({
                     className="story-scene story-parade"
                     id="parade"
                     data-scene="parade"
+                    data-parallax
                     aria-labelledby="parade-title"
                 >
                     <div className="story-parade-heading">
@@ -524,7 +528,9 @@ export default function Home({
                             aria-label={`Perbesar gambar rute ${selectedRoute.label} (tab baru)`}
                         >
                             <img
-                                src={selectedRoute.image}
+                                src={selectedRoute.preview}
+                                srcSet={selectedRoute.srcSet}
+                                sizes="(max-width: 700px) calc(100vw - 34px), (max-width: 1454px) calc(88vw - 2px), 1278px"
                                 alt={`Peta rute ${selectedRoute.label}, menampilkan jalur, start/finish, dan titik layanan kegiatan.`}
                                 width="6188"
                                 height="3375"
@@ -545,6 +551,7 @@ export default function Home({
                     className="story-scene story-kit"
                     id="race-kit"
                     data-scene="race-kit"
+                    data-parallax
                     aria-labelledby="kit-title"
                 >
                     <div className="story-section-top">
@@ -637,6 +644,7 @@ export default function Home({
                     className="story-scene story-guide"
                     id="panduan"
                     data-scene="panduan"
+                    data-parallax
                     aria-labelledby="guide-title"
                 >
                     <div className="story-guide-heading">
