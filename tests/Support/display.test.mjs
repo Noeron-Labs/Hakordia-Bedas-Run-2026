@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { createElement } from 'react';
@@ -42,13 +42,12 @@ test('display kosong tetap memakai poster utama dan nama panjang tidak dipotong 
     assert.ok(html.includes(name));
     assert.doesNotMatch(html,/Infinity|NaN/);
 });
-test('dua turunan monitor berukuran wajar dan master tetap ada',async()=>{
+test('dua turunan monitor tersedia pada checkout tanpa master desain',async()=>{
     for(const type of ['5k','2k']){
         const file=new URL(`../../public/assets/photobooth-monitor-${type}.webp`,import.meta.url);
         const bytes=await readFile(file);
         assert.equal(bytes.toString('ascii',0,4),'RIFF');
         assert.equal(bytes.toString('ascii',8,12),'WEBP');
         assert.ok(bytes.length<600000);
-        assert.ok((await stat(new URL(`../../Mendali & Race Kit/BIB/BIB MONITOR ${type.toUpperCase()} NEW.png`,import.meta.url))).size>0);
     }
 });

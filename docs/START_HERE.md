@@ -9,7 +9,8 @@ Paket ini berisi keputusan perencanaan yang disetujui, instruksi pengembangan, d
 - `AGENTS.md`: instruksi proyek untuk coding agent.
 - `docs/PROJECT_BRIEF.md`: kebutuhan lengkap dan batas keputusan yang masih terbuka.
 - `docs/IMPLEMENTATION_PLAN.md`: tahapan, acceptance criteria, dan skenario pengujian.
-- Folder aset asli tetap dipertahankan di root proyek.
+- Folder aset asli tetap dipertahankan di root proyek lokal dan arsip panitia, tetapi dikecualikan dari Git. Clone baru berisi turunan publik yang dipakai aplikasi; minta arsip master kepada pengelola sebelum mengubah desain.
+- `CONTRIBUTING.md`, `CHANGELOG.md`, dan `SECURITY.md`: alur Git/rilis, catatan versi, serta pelaporan keamanan.
 
 ## Prompt untuk memulai
 

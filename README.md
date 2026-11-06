@@ -2,6 +2,12 @@
 
 Website informasi dan pendaftaran tiket gratis milik Inspektorat Daerah Kabupaten Bandung. Laravel 13, PHP 8.4, React 19/TypeScript melalui Inertia 3, Tailwind 4, PostgreSQL 17, dan Redis 7. Deployment ditujukan ke Docker/Coolify di VPS Hostinger.
 
+## Dokumentasi dan versioning
+
+Repository: [Noeron-Labs/Hakordia-Bedas-Run-2026](https://github.com/Noeron-Labs/Hakordia-Bedas-Run-2026). Lihat [catatan rilis](CHANGELOG.md), [panduan kontribusi dan Git](CONTRIBUTING.md), serta [pelaporan keamanan](SECURITY.md). Sumber kebutuhan ada pada [brief](docs/PROJECT_BRIEF.md); konfigurasi produksi pada [panduan Docker/Coolify](docs/DEPLOYMENT.md).
+
+Clone baru sudah menyertakan seluruh turunan aset yang dipakai aplikasi. Master desain disimpan lokal/arsip panitia dan dikecualikan dari Git; minta arsip kepada pengelola sebelum mengubah desain. Lihat [inventaris aset](docs/ASSETS_AND_VERSIONS.md). Kredensial, data peserta, upload privat dan backup tidak termasuk repository. Versi awal `v0.1.0` tidak menyatakan production sudah siap.
+
 ## Format BIB
 
 Tampilan BIB kini **M5 50001**, **F2 90001**, atau **M2 70001**: M/F mengikuti jenis kelamin, 5 = 5K, dan **2 = INCLUSIVE RUN 2K serta Integrity Parade**. Prefix tetap diatur admin; urutan empat digit tetap bersama per seri BIB dan tidak diulang per gender/kategori. Nomor khusus Undangan tetap dipesan melalui draf sebagai angka dasar; kode ditambahkan otomatis setelah validasi admin.
@@ -182,22 +188,25 @@ Reservasi aktif tetap dapat dilanjutkan sesuai expiry walaupun batch ditutup. Pa
 
 ## Pengujian
 
-Pemeriksaan render formulir, countdown, dan nama peserta: `node --test tests/Support/*.test.mjs`. Jalankan build sebelum suite HTTP; jangan membangun ulang bundle saat tes HTTP berjalan karena versi Inertia mengikuti manifest.
+Pemeriksaan frontend: `npm test`. Jalankan build sebelum suite HTTP; jangan membangun ulang bundle saat tes HTTP berjalan karena versi Inertia mengikuti manifest. Master desain tidak diperlukan untuk pengujian.
 
 Pengujian menggunakan database terpisah **hakordia_test**; migration di database uji dihapus dan dibuat ulang. Jangan arahkan `.env.testing` ke database peserta.
 
 ```sh
-cp .env .env.testing
-# Ubah APP_ENV=testing, DB_DATABASE=hakordia_test; tambahkan REDIS_CACHE_DB=15.
+cp .env.testing.example .env.testing
+# Isi DB_PASSWORD sesuai PostgreSQL development dan NIK_HMAC_KEY acak khusus pengujian.
+php artisan key:generate --env=testing
 docker compose -f compose.dev.yaml exec -T postgres createdb -U hakordia hakordia_test
-php artisan test
-node --experimental-strip-types --test tests/Support/countdown.test.mjs
 npm run check
+npm test
 npm run build
+php artisan test --compact
 composer audit
 ```
 
 Fixture seluruhnya sintetis. Concurrency memakai proses PHP/koneksi PostgreSQL terpisah, bukan SQLite. Redis cache DB 15 dikhususkan untuk pengujian penghapusan cache. `RealHttpTest` membuka port loopback 18080 sementara, memeriksa CSRF sesungguhnya dan mengunduh PNG tiket. Hasil PNG sintetis disimpan sementara di direktori temp sistem untuk pemeriksaan QR.
+
+GitHub Actions menjalankan TypeScript, seluruh tes JavaScript, build dan suite backend dengan PostgreSQL 17/Redis 7 terisolasi. Kunci dibuat sementara per job; tidak menggunakan kredensial production dan tidak melakukan deployment.
 
 Lihat [rencana dan catatan pemeriksaan](docs/IMPLEMENTATION_PLAN.md), [panduan deployment](docs/DEPLOYMENT.md), dan [batas pengujian beban](docs/LOAD_TEST_REPORT.md). Browser QA desktop/mobile, kamera fisik, dan load test VPS harus dilakukan sebelum pembukaan production.
 

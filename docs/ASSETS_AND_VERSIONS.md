@@ -2,6 +2,25 @@
 
 ## Inspeksi aset
 
+### Inventaris aktif setelah repository cleaning — 6 November 2026
+
+Repository kini membawa **28 aset publik / 8.452.601 byte**. Delapan turunan lama (678.702 byte) serta favicon scaffold kosong dihapus setelah pemeriksaan source/CSS/backend/test dan salinan pemulihan di luar repository. Favicon aktif tetap logo-stacked.webp melalui app.blade.php. Bagian inventaris bertanggal di bawah merupakan riwayat; penyebutan turunan lama tidak berarti file tersebut masih dibawa rilis terbaru.
+
+| Pemakaian | File aktif di public/assets |
+| --- | --- |
+| Logo antarmuka/PNG tiket | logo.webp, logo-stacked.webp |
+| HAKORDIA dan penyelenggara | hakordia-2026.webp, logo-kabupaten-bandung.webp, logo-kpk.webp, logo-inspektorat.webp, logo-bedas.webp |
+| Hero video dan fallback | hero-event.mp4, hero-poster.webp |
+| Kegiatan dan poster kosong | mascot-run.webp, mascot-sprint.webp, mascot-wave.webp, mascot-cheer.webp, clouds.webp, city.webp, ribbon.webp |
+| Latar kegiatan | scene-green.webp, scene-blue.webp, scene-yellow.webp |
+| Galeri dan ukuran jersey | jersey-5k.webp, jersey-2k.webp, goodie-bag.webp, medal-full.webp, jersey-size-chart-short-sleeve.webp |
+| Gambar rute | rute-layout-5k.webp, rute-layout-2k.webp |
+| Monitor photo booth | photobooth-monitor-5k.webp, photobooth-monitor-2k.webp |
+
+Yang dihapus: bib-preview.webp, jersey-size-chart.webp, jersey.webp, mascot-inclusive.webp, medal.webp, pattern.webp, photobooth-2k.webp dan photobooth-5k.webp. Jersey 5K/2K tetap dipakai melalui URL dinamis; empat logo penyelenggara juga dipilih melalui data komponen. Font Barlow dan OFL tetap disertakan; contoh persetujuan wali pada public/documents tetap publik.
+
+Master asli pada Asset, Logo, Maskot, Mendali & Race Kit serta PDF key visual tidak dihapus. Semuanya dikecualikan dari Git dan telah disalin ke arsip di luar repository; 60 file master non-DS_Store dibandingkan SHA-256 terhadap arsip. Clone baru dapat menjalankan aplikasi/tes tanpa master. Pemulihan/pengerjaan desain master mengikuti pengelola arsip; Git tidak menggantikan backup aset atau data operasional.
+
 Key visual PDF berisi 11 halaman. Halaman utama ditinjau dalam bentuk raster; logo, maskot 2K/5K, background, ornamen, ilustrasi bangunan, jersey, medali, goodie bag, dan BIB diinventarisasi melalui contact sheet lokal sebelum desain. Semua master asli dipertahankan di root.
 
 `Logo/LOGO HAKORDIA BEDAS RUN 2027.png` ternyata secara visual bertuliskan **2026**. Turunan logo horizontal di `public/assets/logo.webp` berasal dari file tersebut. Identitas produk tetap HAKORDIA BEDAS RUN 2026. Logo bertumpuk berasal dari file 2026.

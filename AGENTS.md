@@ -20,6 +20,7 @@
 ## Aset dan desain
 
 - Aset resmi sudah berada pada root: `Asset/`, `Logo/`, `Maskot/`, `Mendali & Race Kit/`, serta `KEY VISUAL HAKORDA BEDAS RUN 2026.pdf`.
+- Sejak repository cleaning 6 November 2026, master tersebut dipertahankan lokal/arsip panitia dan dikecualikan dari Git. Clone baru hanya membawa turunan publik aktif; aplikasi/pengujian tidak memerlukan master. Sebelum perubahan desain yang membutuhkan master, minta arsip pengelola bila belum tersedia. Turunan yang terbukti tidak terpakai boleh dihapus setelah pemeriksaan referensi literal/dinamis dan salinan pemulihan.
 - Inspeksi visual key visual dan aset sebelum memilih warna, tipografi, dan komposisi. Jangan mengganti identitas acara dengan tema generik atau gambar stok.
 - Pertahankan file asli. Salin/optimalkan turunan yang dibutuhkan ke direktori aset publik dengan nama aman untuk URL.
 - Ada nama file logo yang mencantumkan 2027. Periksa isi visual; identitas website harus HAKORDIA BEDAS RUN 2026.

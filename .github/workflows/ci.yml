@@ -1,0 +1,83 @@
+name: Pemeriksaan aplikasi
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pemeriksaan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: hakordia_test
+          POSTGRES_USER: hakordia
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U hakordia -d hakordia_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: hakordia_test
+      DB_USERNAME: hakordia
+      DB_PASSWORD: ci-only-password
+      DB_URL: ''
+      REDIS_CLIENT: predis
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '6379'
+      REDIS_CACHE_DB: '15'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, gd, intl, mbstring, zip, pcntl
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Pasang dependensi terkunci
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          npm ci
+      - name: Siapkan kunci sementara khusus CI
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php -r '$p=".env"; file_put_contents($p, preg_replace("/^NIK_HMAC_KEY=.*$/m", "NIK_HMAC_KEY=".bin2hex(random_bytes(32)), file_get_contents($p)));'
+      - name: Periksa frontend dan buat bundle
+        run: |
+          npm run check
+          npm test
+          npm run build
+      - name: Uji backend dan concurrency PostgreSQL
+        run: php artisan test --compact
