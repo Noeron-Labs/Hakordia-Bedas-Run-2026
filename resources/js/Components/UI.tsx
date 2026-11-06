@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { RegistrationLink, RegistrationProvider } from "./Registration";
+import LandingHeader from "./LandingHeader";
 export { useServerNow, wib } from "../lib/time";
 export { Head, Link, ArrowUpRight, ArrowRight };
 export type Shared = {
@@ -99,9 +100,11 @@ export function Footer() {
 export function PublicLayout({
     title,
     children,
+    landing = false,
 }: {
     title: string;
     children: ReactNode;
+    landing?: boolean;
 }) {
     return (
         <RegistrationProvider>
@@ -109,7 +112,7 @@ export function PublicLayout({
             <a className="skip-link" href="#utama">
                 Lewati ke konten
             </a>
-            <Header />
+            {landing ? <LandingHeader /> : <Header />}
             <main id="utama">{children}</main>
             <Footer />
         </RegistrationProvider>

@@ -71,7 +71,7 @@ export default function Home({
     useEffect(() => watchStory(story.current), []);
 
     return (
-        <PublicLayout title="Kegiatan & Race Kit">
+        <PublicLayout title="Kegiatan & Race Kit" landing>
             <div className="landing-story" ref={story}>
                 <section
                     className="story-scene story-intro"

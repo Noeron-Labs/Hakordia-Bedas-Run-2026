@@ -18,7 +18,7 @@ class TicketQrTest extends TestCase
         $service = app(Registration::class);
         $hold = $service->reserve($this->input($institution, $allocation), 'owner');
         $ticket = $this->issue($service, $hold->id, 'owner', $this->answers());
-        $tokens = ['3ee6044d04d40a403c343acefc11360afde39d67c207fdf66ee1dffc509c046a', 'c7e4c387601ff7ba0e694c80aa21e92ffe90d3c8791e9759ec318283f4984119', 'dceeea9403491a8d899b047ffb19df4fbe8a936e36a3e33a0ae7f9f8755c19d9', str_repeat('b', 64)];
+        $tokens = ['3ee6044d04d40a403c343acefc11360afde39d67c207fdf66ee1dffc509c046a', 'c7e4c387601ff7ba0e694c80aa21e92ffe90d3c8791e9759ec318283f4984119', 'dceeea9403491a8d899b047ffb19df4fbe8a936e36a3e33a0ae7f9f8755c19d9', str_repeat('b', 64), 'd55998cd519c3e0dea0929c3be45e679159b92cc9165d66105de613675185c8d'];
         for ($n = 0; $n < 6; $n++) {
             $tokens[] = bin2hex(random_bytes(32));
         }

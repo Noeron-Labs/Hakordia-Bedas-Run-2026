@@ -2,6 +2,12 @@
 
 ## Belum dirilis
 
+Belum ada perubahan setelah v0.2.0.
+
+## v0.2.0 — 7 November 2026
+
+- Navbar landing menjadi sticky dengan transisi panel saat scroll, aksen lintasan dan CTA mengikuti status pendaftaran. Area luar panel transparan saat scroll, tanpa tanggal, dengan teks menu desktop/dropdown 16 px. Perbaiki menu mobile, fokus keyboard dan offset anchor dengan tinggi header yang tetap.
+
 - Stabilkan scroll landing mobile: hero memakai tinggi viewport kecil yang stabil, animasi masuk section tidak berulang saat scroll balik, dan parallax per-scroll dinonaktifkan pada perangkat sentuh sambil mempertahankan reveal.
 
 - Samakan tinggi kartu detail peserta pada setiap baris desktop agar tepi bawahnya sejajar.
@@ -17,6 +23,12 @@
 - Ubah Ringkasan menjadi dashboard dengan indikator peserta/validasi/kuota, jumlah jersey per ukuran dari tiket valid, progres race pack, dan tabel kapasitas batch. Pindahkan audit ke menu Log Sistem khusus admin dengan pagination 50 aktivitas per halaman.
 - Tambahkan halaman Persuratan dengan tiga PDF resmi yang dapat dilihat/diunduh, tautan navigasi desktop/mobile/footer, serta surat orang tua resmi pada formulir peserta belum 17 tahun. Sertakan PDF publik pada build Docker.
 - Perbaiki mixed content setelah deployment di belakang proxy: URL aset Vite dan redirect Laravel mengikuti HTTPS pada APP_URL untuk environment production. HTTP lokal tetap bekerja; daftar trusted proxy tidak diperluas. Perlu redeploy image, tanpa migration/reset database.
+
+- Perkuat alat tes QR dengan percobaan gambar utuh pada ukuran asli/setengah setelah kegagalan detektor ZXing; simpan pola token regresi. Tidak mengubah QR, token, atau gambar tiket production.
+
+### Penerapan
+
+Deploy source dan bundle dari tag yang sama untuk app, worker, scheduler dan web. Tidak ada migration baru pada v0.2.0 dibanding main c50a59f; pertahankan environment serta volume database/upload privat. Hasil pemeriksaan dan batas QA dicatat pada rencana implementasi; kamera/scanner fisik dan Safari belum diuji.
 
 ## v0.1.0 — 6 November 2026
 

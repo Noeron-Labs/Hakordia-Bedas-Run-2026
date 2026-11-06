@@ -4,6 +4,8 @@ Website informasi dan pendaftaran tiket gratis milik Inspektorat Daerah Kabupate
 
 ## Dokumentasi dan versioning
 
+Versi terbaru: **v0.2.0** (7 November 2026). Rincian perubahan dan petunjuk penerapan tersedia pada [catatan rilis](CHANGELOG.md#v020--7-november-2026).
+
 Repository: [Noeron-Labs/Hakordia-Bedas-Run-2026](https://github.com/Noeron-Labs/Hakordia-Bedas-Run-2026). Lihat [catatan rilis](CHANGELOG.md), [panduan kontribusi dan Git](CONTRIBUTING.md), serta [pelaporan keamanan](SECURITY.md). Sumber kebutuhan ada pada [brief](docs/PROJECT_BRIEF.md); konfigurasi produksi pada [panduan Docker/Coolify](docs/DEPLOYMENT.md).
 
 Clone baru sudah menyertakan seluruh turunan aset yang dipakai aplikasi. Master desain disimpan lokal/arsip panitia dan dikecualikan dari Git; minta arsip kepada pengelola sebelum mengubah desain. Lihat [inventaris aset](docs/ASSETS_AND_VERSIONS.md). Kredensial, data peserta, upload privat dan backup tidak termasuk repository. Versi awal `v0.1.0` tidak menyatakan production sudah siap.

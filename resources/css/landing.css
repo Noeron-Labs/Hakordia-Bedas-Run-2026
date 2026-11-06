@@ -5,9 +5,125 @@ html:has(.landing-story) {
 body:has(.landing-story) {
     background: var(--cream);
 }
-body:has(.landing-story) .site-header {
+/* Ruang header tetap; perubahan saat scroll hanya mengubah permukaan dan transform. */
+.landing-header-marker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 48px;
+    pointer-events: none;
+    visibility: hidden;
+}
+.site-header.landing-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    width: 100%;
+    max-width: none;
+    height: var(--site-header-height);
+    padding: 0;
+    margin: 0;
     background: var(--cream);
-    border-bottom: 1px solid #196b351a;
+    border-bottom: 1px solid #196b3514;
+    transition: background-color 240ms ease, border-color 240ms ease;
+}
+.landing-header-inner {
+    pointer-events: auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    width: min(1360px, calc(100% - 48px));
+    height: calc(var(--site-header-height) - 16px);
+    margin: auto;
+    padding: 0 22px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: var(--cream);
+    transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease, border-radius 240ms ease, background-color 240ms ease;
+}
+.landing-header-inner::after {
+    content: '';
+    position: absolute;
+    right: 28px;
+    bottom: -4px;
+    width: 52px;
+    height: 7px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(-60deg, var(--yellow) 0 8px, var(--green) 8px 12px);
+    opacity: 0;
+    transition: opacity 240ms ease;
+    pointer-events: none;
+}
+.site-header.landing-header[data-scrolled="true"] { background: transparent; border-bottom-color: transparent; pointer-events: none; }
+.landing-header[data-scrolled="true"] .landing-header-inner {
+    transform: translateY(-3px);
+    border-color: #196b3530;
+    border-radius: 14px;
+    background: #fffef9;
+    box-shadow: 0 8px 28px #173c2614;
+}
+.landing-header[data-scrolled="true"] .landing-header-inner::after { opacity: 1; }
+.landing-header .brand { margin-right: auto; flex-shrink: 0; }
+.landing-header .brand img { width: 186px; }
+.landing-header .desktop-nav { margin: 0 0 0 auto; gap: 4px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.landing-header .desktop-nav a { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 9px; }
+.landing-header .desktop-nav a::after { content: ''; position: absolute; left: 9px; right: 9px; bottom: 5px; height: 3px; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform 180ms ease; }
+.landing-header .desktop-nav a:hover::after,
+.landing-header .desktop-nav a:focus-visible::after { transform: scaleX(1); }
+.landing-header .landing-nav-ticket { background: #196b350c; border: 1px solid #196b3526; border-radius: 5px; }
+.landing-nav-number { display: none; }
+.landing-header-inner > :is(.button, .registration-nav-link) {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    min-height: 44px;
+    padding: 11px 17px;
+    border: 1px solid var(--yellow);
+    border-radius: 4px 12px 4px 12px;
+    background: var(--yellow);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.landing-header-inner > :is(.button, .registration-nav-link):hover { background: #ffe05c; border-color: #ffe05c; }
+.landing-header a:focus-visible,
+.landing-header summary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.landing-header .mobile-nav { margin-left: auto; }
+.landing-header .mobile-nav summary { display: grid; place-items: center; width: 44px; height: 44px; list-style: none; border: 1px solid #196b352b; border-radius: 6px; background: #196b3508; }
+.landing-header .mobile-nav summary::-webkit-details-marker { display: none; }
+.landing-header .landing-menu-close { display: none; }
+.landing-header .mobile-nav[open] .landing-menu-open { display: none; }
+.landing-header .mobile-nav[open] .landing-menu-close { display: block; }
+.landing-header .mobile-nav nav { position: absolute; top: calc(100% + 8px); right: 0; left: auto; width: min(390px, calc(100vw - 32px)); max-height: calc(100svh - var(--site-header-height) - 28px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; border: 1px solid var(--line); border-top: 4px solid var(--yellow); border-radius: 12px; background: #fffef9; box-shadow: 0 16px 40px #173c2626; }
+.landing-menu-label { display: block; padding: 9px 12px 13px; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
+.landing-header .mobile-nav nav a { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 11px 12px; border-bottom: 1px solid #196b3510; font-size: 16px; font-weight: 700; }
+.landing-header .mobile-nav nav a:hover { background: #eff4e5; color: var(--green); }
+.landing-header .mobile-nav .landing-nav-number { display: inline-block; color: var(--green); font-size: 10px; letter-spacing: .08em; }
+.landing-header .mobile-nav nav a > svg { margin-left: auto; }
+.landing-story .story-scene,
+.landing-story #pendaftaran { scroll-margin-top: calc(var(--site-header-height) + 12px); }
+body:has(.landing-story) #utama { scroll-margin-top: var(--site-header-height); }
+@media (max-width: 1100px) {
+    .landing-header .desktop-nav { display: none; }
+    .landing-header .mobile-nav { display: block; margin-left: 0; }
+}
+@media (max-width: 760px) {
+    .landing-header-inner { width: calc(100% - 20px); height: calc(var(--site-header-height) - 14px); gap: 8px; padding: 0 10px; }
+    .landing-header .brand { margin-right: auto; }
+    .landing-header .brand img { width: 140px; }
+    .landing-header-inner > :is(.button, .registration-nav-link) { font-size: 12px; padding: 10px 12px; gap: 8px; }
+}
+@media (max-width: 390px) {
+    .landing-header .brand img { width: 122px; }
+    .landing-header-inner > :is(.button, .registration-nav-link) { padding-inline: 9px; font-size: 11px; }
+}
+@media (max-width: 350px) {
+    .landing-header-inner > .button svg { display: none; }
 }
 .landing-story {
     --story-gap: clamp(24px, 4vw, 72px);
