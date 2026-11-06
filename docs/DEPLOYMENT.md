@@ -8,7 +8,15 @@ Ekspor peserta memakai PhpSpreadsheet dan menghasilkan `.xlsx`. Dockerfile memas
 
 Untuk `php artisan serve` pada host lokal, gunakan `docker compose -f compose.dev.yaml up -d --wait`, bukan stack production. Compose development memakai project `hakordia-bedas-dev` dan mempertahankan nama volume lokal lama `hakordia-bedas_postgres_dev`/`hakordia-bedas_redis_dev`, sehingga menjalankan stack production tidak mengganti layanan development. Kedua database terpisah; jangan memindahkan data dengan reset atau mengubah APP_KEY. Panduan restart lokal tersedia di README.
 
-Belum ada domain, kredensial VPS/Coolify, atau akses repository remote. Panduan ini bukan bukti deployment VPS. Browser/kamera membutuhkan HTTPS. Pengaturan awal FPM 12 worker dan memori PHP 256 MB perlu dituning berdasarkan VPS aktual dan hasil load test; jangan menganggap angka ini sebagai kapasitas terukur.
+Domain production yang dipilih pengguna: `https://hakordiabedasrun2026.noeronlabs.cloud`, dengan Coolify di `https://admin.noeronlabs.cloud` dan repository private Noeron-Labs/Hakordia-Bedas-Run-2026. Deployment dilakukan pengguna; agen hanya memeriksa konfigurasi dan HTTP publik. Browser/kamera membutuhkan HTTPS. Pengaturan awal FPM 12 worker dan memori PHP 256 MB perlu dituning berdasarkan VPS aktual dan hasil load test; jangan menganggap angka ini sebagai kapasitas terukur.
+
+### Mixed content setelah TLS dihentikan di proxy
+
+Jika halaman HTTPS memanggil CSS/JavaScript build melalui HTTP, pastikan APP_URL pada Environment Variables Coolify bernilai `https://hakordiabedasrun2026.noeronlabs.cloud` dan TRUSTED_PROXIES berisi IP/CIDR proxy yang benar-benar menghubungi Nginx, bukan IP contoh. Periksa nilai runtime melalui terminal app dengan `printenv APP_URL TRUSTED_PROXIES` tanpa mencetak environment lengkap. Cloudflare tetap memakai Full (strict) dengan sertifikat origin valid.
+
+AppServiceProvider kini memastikan URL hasil generator Laravel (termasuk tag Vite dan redirect) memakai HTTPS bila environment production dan skema APP_URL adalah https. HTTP lokal tetap bekerja; tidak menambahkan trust wildcard atau menganggap header proxy dari semua pengirim tepercaya. Pengaturan proxy tetap perlu benar untuk IP pengunjung, pemeriksaan request secure dan rate limiting. Ini tidak menggantikan sertifikat HTTPS pada Coolify.
+
+Setelah source perbaikan masuk main, lakukan Redeploy dari Coolify agar image app/web berasal dari source terbaru. Jika cache konfigurasi pernah dibuat, jalankan `php artisan config:clear` pada terminal app sebelum pemeriksaan ulang; cache runtime berada di container masing-masing. Muat ulang halaman dengan hard refresh. Periksa HTML publik agar seluruh URL build menggunakan https dan respons aset 200. Perubahan ini tidak memerlukan migration, reset, penggantian APP_KEY/HMAC atau pembuatan admin ulang.
 
 ## Environment rahasia
 

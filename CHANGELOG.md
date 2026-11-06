@@ -2,7 +2,7 @@
 
 ## Belum dirilis
 
-Belum ada perubahan setelah versi awal.
+- Perbaiki mixed content setelah deployment di belakang proxy: URL aset Vite dan redirect Laravel mengikuti HTTPS pada APP_URL untuk environment production. HTTP lokal tetap bekerja; daftar trusted proxy tidak diperluas. Perlu redeploy image, tanpa migration/reset database.
 
 ## v0.1.0 — 6 November 2026
 
