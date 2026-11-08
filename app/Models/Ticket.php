@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Ticket extends Model
@@ -17,6 +18,14 @@ class Ticket extends Model
     public function displayBib(): string
     {
         return $this->bib_code ? $this->bib_code.' '.$this->bib : $this->bib;
+    }
+
+    public function package(): Builder
+    {
+        $reservation = Reservation::findOrFail($this->reservation_id);
+        $root = $reservation->parent_reservation_id ?? $reservation->id;
+
+        return self::whereIn('reservation_id', Reservation::where('id', $root)->orWhere('parent_reservation_id', $root)->select('id'));
     }
 
     protected function casts(): array

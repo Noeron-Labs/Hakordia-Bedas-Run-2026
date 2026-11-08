@@ -78,7 +78,7 @@ class RegistrationTest extends TestCase
         $this->assertSame(1, $s->counts($a)['available']);
     }
 
-    public function test_bib_capacity_at_9999_and_cancelled_tickets_never_release_number_or_quota(): void
+    public function test_cancelled_tickets_release_quota_but_keep_bib_at_number_capacity_9999(): void
     {
         [$i,$b,$a] = $this->fixture(3);
         $this->occupyBibs('public');
@@ -93,7 +93,7 @@ class RegistrationTest extends TestCase
         $this->assertSame('529999', $t->bib);
         $t->update(['status' => 'cancelled']);
         $this->assertSame(9999, DB::table('bib_numbers')->where('lane', 'public')->count());
-        $this->assertSame(2, $s->counts($a)['available']);
+        $this->assertSame(3, $s->counts($a)['available']);
         $this->expectException(ValidationException::class);
         $s->reserve($this->input($i, $a, 3), 'third');
     }

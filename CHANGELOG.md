@@ -2,7 +2,12 @@
 
 ## Belum dirilis
 
-Belum ada perubahan setelah v0.2.0.
+- Tambahkan badge Dibatalkan pada daftar peserta dan filter Status pembatalan yang langsung memperbarui tabel serta hasil ekspor Excel.
+- Ubah penanda jalur peserta pada kategori 5K/2K/Integrity Parade menjadi tipografi sporty dengan aksen lintasan. Sertakan laporan uji beban production 7 November 2026 beserta batas hasilnya.
+
+- Admin dapat membatalkan pendaftaran Undangan melalui Detail Peserta, beserta pendamping dalam satu paket. Wajib alasan/konfirmasi, dilarang setelah pengambilan race pack tercatat, kuota kembali tersedia, tiket/QR dinonaktifkan, BIB dan audit dipertahankan.
+
+- Tambahkan pratinjau BIB resmi 5K/2K pada Participant Benefits dengan galeri responsif empat/dua/satu kolom. Ubah label navbar landing menjadi Unduh Dokumen, tetap menuju /persuratan.
 
 ## v0.2.0 — 7 November 2026
 

@@ -25,7 +25,7 @@ export default function Letters() {
             <div className="container">
                 <div className="letters-heading">
                     <p className="eyebrow">DOKUMEN PESERTA / HAKORDIA 2026</p>
-                    <h1>Persuratan</h1>
+                    <h1>unduh dokumen</h1>
                     <p>Lihat dan unduh surat yang kamu perlukan untuk mengikuti kegiatan.</p>
                 </div>
                 <div className="letters-grid">

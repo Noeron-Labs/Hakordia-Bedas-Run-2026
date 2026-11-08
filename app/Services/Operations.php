@@ -101,6 +101,8 @@ class Operations
         DB::transaction(function () use ($booth, $token, $key) {
             Booth::lockForUpdate()->findOrFail($booth);
             $t = $this->ticket($token);
+            $t = Ticket::lockForUpdate()->findOrFail($t->id);
+            abort_unless($t->status === 'valid', 422, 'Tiket tidak berlaku.');
             if (BoothEntry::where('booth_id', $booth)->where(fn ($q) => $q->where('request_key', $key)->orWhere(fn ($q) => $q->where('ticket_id', $t->id)->whereIn('status', ['queued', 'showing'])))->exists()) {
                 return;
             }
@@ -145,12 +147,12 @@ class Operations
                 $item->update(['status' => 'removed']);
             } elseif (in_array($command, ['show', 'next', 'reset'])) {
                 if ($command === 'next') {
-                    $item = BoothEntry::where('booth_id', $id)->where('status', 'queued')->orderBy('sequence')->first();
+                    $item = BoothEntry::where('booth_id', $id)->where('status', 'queued')->whereIn('ticket_id', Ticket::where('status', 'valid')->select('id'))->orderBy('sequence')->first();
                 }
                 if ($command === 'show') {
                     abort_unless($item && in_array($item->status, ['queued', 'done', 'showing']), 422);
                 }
-                $ticket = $item ? Ticket::findOrFail($item->ticket_id) : null;
+                $ticket = $item ? Ticket::lockForUpdate()->findOrFail($item->ticket_id) : null;
                 if ($command !== 'reset' && $ticket) {
                     abort_unless($ticket->status === 'valid', 422, 'Tiket tidak berlaku.');
                 }

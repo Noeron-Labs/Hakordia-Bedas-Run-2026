@@ -166,13 +166,14 @@ export default function Home({
                             </p>
                             <p data-reveal>
                                 Melalui{" "}
-                                <strong>HAKORDIA BEDAS RUN 2026,</strong>
+                                <strong>HAKORDIA BEDAS RUN 2026, </strong>
                                 peringatan Hari Antikorupsi Sedunia menjadi
                                 kesempatan untuk berolahraga sekaligus
                                 menyuarakan komitmen bersama melawan korupsi.
                                 Setiap langkah membawa pesan yang sama:
-                                menjunjung tinggi kejujuran, menolak korupsi, dan
-                                membangun Kabupaten Bandung yang berintegritas.
+                                menjunjung tinggi kejujuran, menolak korupsi,
+                                dan membangun Kabupaten Bandung yang
+                                berintegritas.
                             </p>
                         </div>
                     </div>
@@ -299,8 +300,9 @@ export default function Home({
                                 </span>
                             </h2>
                             <p>Fun Run untuk seluruh elemen masyarakat</p>
-                            <div className="story-tags">
-                                <span>Umum & Undangan</span>
+                            <div className="story-audience">
+                                <span>Jalur peserta</span>
+                                <strong>Umum & Undangan</strong>
                             </div>
                             <ul className="story-benefits">
                                 <li data-reveal>
@@ -374,8 +376,9 @@ export default function Home({
                                 pendamping, untuk merayakan kebersamaan dan
                                 semangat kesetaraan.
                             </p>
-                            <div className="story-tags">
-                                <span>Khusus Peserta Undangan</span>
+                            <div className="story-audience">
+                                <span>Jalur peserta</span>
+                                <strong>Khusus Peserta Undangan</strong>
                             </div>
                             <ul className="story-benefits">
                                 <li data-reveal>
@@ -430,8 +433,9 @@ export default function Home({
                             INTEGRITY PARADE
                         </h2>
                         <p>Jalan bersama membawa pesan antikorupsi.</p>
-                        <div className="story-tags">
-                            <span> Khusus Peserta Undangan</span>
+                        <div className="story-audience">
+                            <span>Jalur peserta</span>
+                            <strong>Khusus Peserta Undangan</strong>
                         </div>
                         <a
                             href="#rute"
@@ -539,9 +543,18 @@ export default function Home({
                             />
                         </a>
                         <figcaption className="story-route-caption">
-                            <p>Ketuk peta untuk membuka ukuran penuh. Cubit layar untuk melihat detailnya.</p>
-                            <a className="story-link" href={selectedRoute.image} target="_blank" rel="noopener noreferrer">
-                                <ZoomIn size={18} aria-hidden="true" /> Perbesar peta <span className="sr-only">(tab baru)</span>
+                            <p>
+                                Ketuk peta untuk membuka ukuran penuh. Cubit
+                                layar untuk melihat detailnya.
+                            </p>
+                            <a
+                                className="story-link"
+                                href={selectedRoute.image}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <ZoomIn size={18} aria-hidden="true" /> Perbesar
+                                peta <span className="sr-only">(tab baru)</span>
                             </a>
                         </figcaption>
                     </figure>
@@ -632,6 +645,32 @@ export default function Home({
                                 />
                             </div>
                         </figure>
+                        <figure data-reveal className="story-kit-bib">
+                            <h3>
+                                Nomor <span>BIB</span>
+                            </h3>
+                            <figcaption>
+                                <Ticket size={22} aria-hidden="true" />
+                            </figcaption>
+                            <div className="story-kit-product">
+                                <img
+                                    src="/assets/bib-benefit-5k.webp"
+                                    alt="Contoh desain nomor BIB resmi peserta 5K"
+                                    width="900"
+                                    height="636"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                                <img
+                                    src="/assets/bib-benefit-2k.webp"
+                                    alt="Contoh desain nomor BIB resmi peserta 2K"
+                                    width="900"
+                                    height="636"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </div>
+                        </figure>
                     </div>
                     <div className="story-kit-footer">
                         <a href="#timeline" className="story-link">
@@ -652,7 +691,7 @@ export default function Home({
                             PENDAFTARAN & RACE PACK COLLECTION
                         </span>
                         <h2 data-reveal id="guide-title">
-                            CARA IKUT
+                            PANDUAN PENDAFTARAN
                         </h2>
                     </div>
                     <div className="story-guide-grid">

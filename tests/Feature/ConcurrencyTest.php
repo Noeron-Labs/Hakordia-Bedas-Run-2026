@@ -54,6 +54,55 @@ class ConcurrencyTest extends TestCase
         }, $processes);
     }
 
+    public function test_cancellation_and_last_slot_claims_restore_capacity_only_once_without_reusing_bib(): void
+    {
+        [$i, $batch] = $this->fixture();
+        [$invitation, , $grant, $allocations] = $this->invitationFixture($batch, $i, 5);
+        $a = $allocations[1];
+        $a->update(['quota' => 1]);
+        $s = app(Registration::class);
+        $submission = $s->submitInvitation([...$this->input($i, $a), ...$this->answers()], 'owner', $grant);
+        $ticket = $s->approve($submission->id, $this->reviewer());
+        $cancel = ['cancelInvitation', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]];
+        $results = $this->race([$cancel, $cancel,
+            ['reserve', ['input' => $this->input($i, $a, 2), 'owner' => 'other-2', 'grant' => $grant]],
+            ['reserve', ['input' => $this->input($i, $a, 3), 'owner' => 'other-3', 'grant' => $grant]],
+        ]);
+        $this->assertTrue($results[0]['ok']);
+        $this->assertTrue($results[1]['ok']);
+        $this->assertSame('cancelled', $ticket->fresh()->status);
+        $this->assertSame(1, Audit::where('action', 'ticket.cancelled')->count());
+        $counts = $s->counts($a);
+        $this->assertSame(1, $counts['held'] + $counts['available']);
+        if ($counts['available']) {
+            $s->reserve($this->input($i, $a, 4), 'other-4', $grant);
+        }
+        $this->assertSame(1, $s->counts($a)['held']);
+        $this->assertDatabaseHas('bib_numbers', ['reservation_id' => $ticket->reservation_id, 'bib' => $ticket->bib]);
+        $this->assertSame(2, DB::table('bib_numbers')->count());
+        $this->assertSame(4, $invitation->fresh()->counts(Registration::time())['available']);
+    }
+
+    public function test_cancelling_package_races_with_companion_pickup_without_cancelled_collected_ticket(): void
+    {
+        [$i, $batch] = $this->fixture();
+        [, , $grant, $allocations] = $this->invitationFixture($batch, $i);
+        $s = app(Registration::class);
+        $submission = $s->submitInvitation($this->pairPayload($i, $allocations[1]), 'owner', $grant);
+        $ticket = $s->approve($submission->id, $this->reviewer());
+        $child = $ticket->package()->where('id', '!=', $ticket->id)->sole();
+        $results = $this->race([
+            ['cancelInvitation', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]],
+            ['collect', ['token' => $child->qr_token, 'user' => $this->reviewer()->id]],
+        ]);
+        $this->assertCount(1, array_filter($results, fn ($r) => $r['ok']));
+        $this->assertSame(0, Pickup::whereIn('ticket_id', Ticket::where('status', 'cancelled')->select('id'))->count());
+        $cancelled = $results[0]['ok'];
+        $this->assertSame($cancelled ? 2 : 0, Ticket::where('status', 'cancelled')->count());
+        $this->assertSame($cancelled ? 20 : 18, $s->counts($allocations[1])['available']);
+        $this->assertSame($cancelled ? 0 : 1, Pickup::count());
+    }
+
     public function test_concurrent_submissions_hold_one_slot_without_issuing_a_ticket(): void
     {
         [$i, , $a] = $this->fixture(1);

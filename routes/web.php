@@ -71,6 +71,7 @@ Route::middleware(['auth', 'staff:admin'])->prefix('admin')->group(function () {
     Route::get('/peserta', [AdminController::class, 'tickets']);
     Route::get('/peserta-ekspor', [AdminController::class, 'export']);
     Route::get('/detail-peserta/{id}', [AdminController::class, 'detailPage'])->whereUuid('id');
+    Route::post('/peserta/{id}/batalkan', [AdminController::class, 'cancelInvitation'])->whereUuid('id');
     Route::get('/peserta/{id}', [AdminController::class, 'detail']);
     Route::post('/race-pack/{id}/koreksi', [OperationsController::class, 'correct']);
     Route::post('/booth/{id}/display', [AdminController::class, 'rotateDisplay']);

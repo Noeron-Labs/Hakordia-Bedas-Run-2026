@@ -37,6 +37,7 @@ try {
         'submitInvitation' => $registration->submitInvitation($data['input'], $data['owner'], $data['grant'])->id,
         'submit' => $registration->submit($data['id'], $data['owner'], $data['input'])->id,
         'approve' => $registration->approve($data['id'], User::findOrFail($data['reviewer']))->id,
+        'cancelInvitation' => $registration->cancelInvitation($data['id'], User::findOrFail($data['reviewer']), 'Pembatalan sintetis concurrency'),
         'reject' => $registration->reject($data['id'], User::findOrFail($data['reviewer']), 'Penolakan sintetis')->id,
         'confirm' => $registration->approve($registration->submit($data['id'], $data['owner'], $data['input'])->id, User::findOrFail($data['reviewer']))->id,
         'expire' => $registration->expire(),

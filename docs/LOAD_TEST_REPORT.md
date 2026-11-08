@@ -1,6 +1,8 @@
 # Laporan pengujian beban dan concurrency
 
-Tanggal pencatatan: 1 November 2026 (WIB).
+Tanggal pencatatan awal: 1 November 2026 (WIB).
+
+Pembaruan 7 November 2026: uji HTTP baca production dan monitoring VPS sudah dijalankan. Hasil serta batasnya ada pada [laporan production](LOAD_TEST_PRODUCTION_2026-11-07.md). Bagian di bawah adalah riwayat pengujian lokal, bukan status terbaru akses VPS.
 
 ## Pengujian lokal yang benar-benar dijalankan
 

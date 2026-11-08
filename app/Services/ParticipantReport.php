@@ -28,6 +28,7 @@ class ParticipantReport
             'lane' => ['nullable', Rule::in(['public', 'internal'])], 'batch' => 'nullable|integer', 'activity' => 'nullable|integer',
             'validation' => ['nullable', Rule::in(array_keys(self::STATUSES['validation']))],
             'pickup' => ['nullable', Rule::in(array_keys(self::STATUSES['pickup']))],
+            'cancellation' => ['nullable', Rule::in(['not_cancelled', 'cancelled'])],
         ]);
 
         return array_filter($filters, fn ($value) => $value !== null && $value !== '');
@@ -90,6 +91,11 @@ class ParticipantReport
             if ($filters[$key] ?? null) {
                 $query->where($column, $filters[$key]);
             }
+        }
+        if (($filters['cancellation'] ?? null) === 'cancelled') {
+            $query->where('ticket_code', 'cancelled');
+        } elseif (($filters['cancellation'] ?? null) === 'not_cancelled') {
+            $query->where('ticket_code', '!=', 'cancelled');
         }
         if ($searchCode) {
             $ids = (clone $query)->get(['id', 'answers_cipher', 'jersey_size', 'ticket_id', 'bib_code', 'activity_id', 'base_bib', 'name'])->filter(function ($row) use ($filters) {

@@ -46,8 +46,8 @@ class DashboardTest extends TestCase
 
         $this->actingAs($this->reviewer())->get('/panel')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin')->missing('audits')->where('users', [])->where('booths', [])
-            ->where('summary.valid_tickets', 3)->where('summary.tickets', 4)->where('summary.pending', 1)->where('summary.held', 1)
-            ->where('summary.picked_up', 1)->where('summary.allocated', 10)->where('allocations.0.available', 4)
+            ->where('summary.valid_tickets', 3)->where('summary.tickets', 3)->where('summary.pending', 1)->where('summary.held', 1)
+            ->where('summary.picked_up', 1)->where('summary.allocated', 10)->where('allocations.0.available', 5)
             ->where('summary.jerseys', [['size' => 'S', 'count' => 1], ['size' => 'M', 'count' => 1], ['size' => 'L', 'count' => 0], ['size' => 'XL', 'count' => 1]])
             ->missing('summary.private_data')->missing('summary.qr_token')->has('summary.updated_at'));
     }

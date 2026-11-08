@@ -48,7 +48,7 @@ export function Header() {
                 <a href="/#race-kit">Race Kit</a>
                 <a href="/#panduan">Panduan</a>
                 <a href="/#faq">FAQ</a>
-                <Link href="/persuratan">Persuratan</Link>
+                <Link href="/persuratan">Unduh Dokumen</Link>
                 <Link href="/cek-tiket">Cek Tiket</Link>
             </nav>
             <RegistrationLink header className="button button-small" />
@@ -62,7 +62,7 @@ export function Header() {
                     <a href="/#race-kit">Race Kit</a>
                     <a href="/#panduan">Panduan</a>
                     <a href="/#faq">FAQ</a>
-                    <Link href="/persuratan">Persuratan</Link>
+                    <Link href="/persuratan">Unduh Dokumen</Link>
                     <Link href="/cek-tiket">Cek Tiket</Link>
                 </nav>
             </details>

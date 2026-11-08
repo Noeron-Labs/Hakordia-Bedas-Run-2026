@@ -18,7 +18,7 @@ const columns = [
     ['activity', 'Kategori'], ['institution_name', 'Instansi'], ['validation_status', 'Status Validasi'], ['pickup_status', 'Status Race Pack'],
 ];
 
-const filterKeys = ['q', 'institution', 'lane', 'batch', 'activity', 'validation', 'pickup'];
+const filterKeys = ['q', 'institution', 'lane', 'batch', 'activity', 'validation', 'pickup', 'cancellation'];
 export default function Participants(p: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const { filters, update, reset, busy, blocked, failure, retry } = useAutomaticFilters({ path: '/admin/peserta', applied: p.filters, currentPage: p.tickets.current_page, keys: filterKeys, only: ['tickets', 'filters', 'selected_institution'] });
@@ -29,6 +29,7 @@ export default function Participants(p: Props) {
         { key: 'batch', label: 'Batch', options: named(p.batches) },
         { key: 'activity', label: 'Kategori', options: named(p.activities) },
         { key: 'validation', label: 'Status validasi', options: statuses('validation') },
+        { key: 'cancellation', label: 'Status pembatalan', options: [{ value: 'not_cancelled', label: 'Tidak dibatalkan' }, { value: 'cancelled', label: 'Dibatalkan' }] },
         { key: 'pickup', label: 'Status race pack', options: statuses('pickup') },
     ];
     const select = ({ key, label, options }: typeof choices[number]) => <Field key={key} label={label} error={errors[key]}><select value={filters[key] || ''} onChange={event => update(key, event.target.value)}><option value="">Semua</option>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field>;
@@ -53,7 +54,7 @@ export default function Participants(p: Props) {
             </div>
             <div className="table-wrap participant-table participant-table-compact" role="region" aria-busy={busy} aria-label="Daftar peserta, geser untuk melihat kolom lain" tabIndex={0}>
                 <table><thead><tr><th scope="col" className="participant-no">No</th>{columns.map(([key, label]) => <th key={key} scope="col" className={`participant-${key}`}>{label}</th>)}<th scope="col" className="participant-actions">Aksi</th></tr></thead>
-                    <tbody>{p.tickets.data.map((row, index) => <tr key={row.id}><td className="participant-no">{(p.tickets.from || 1) + index}</td>{columns.map(([key]) => <td key={key} className={`participant-${key}`}>{key === 'bib' ? <strong>{row.bib || '—'}</strong> : key === 'validation_status' ? <span className={`participant-validation status-${row[key] === 'Valid' ? 'valid' : row[key] === 'Ditolak' ? 'rejected' : row[key] === 'Menunggu' ? 'pending' : 'legacy'}`}>{row[key]}</span> : row[key] || '—'}</td>)}<td className="participant-actions"><Link className="participant-detail-button" href={detailUrl(row, index)} aria-label={`Lihat detail ${row.name}`}>Lihat Detail</Link></td></tr>)}</tbody>
+                    <tbody>{p.tickets.data.map((row, index) => <tr key={row.id}><td className="participant-no">{(p.tickets.from || 1) + index}</td>{columns.map(([key]) => <td key={key} className={`participant-${key}`}>{key === 'name' ? <>{row.name}{row.ticket_state === 'cancelled' && <span className="participant-validation status-rejected participant-cancelled">Dibatalkan</span>}</> : key === 'bib' ? <strong>{row.bib || '—'}</strong> : key === 'validation_status' ? <span className={`participant-validation status-${row[key] === 'Valid' ? 'valid' : row[key] === 'Ditolak' ? 'rejected' : row[key] === 'Menunggu' ? 'pending' : 'legacy'}`}>{row[key]}</span> : row[key] || '—'}</td>)}<td className="participant-actions"><Link className="participant-detail-button" href={detailUrl(row, index)} aria-label={`Lihat detail ${row.name}`}>Lihat Detail</Link></td></tr>)}</tbody>
                 </table>{!p.tickets.data.length && <p className="empty">Belum ada peserta yang sesuai.</p>}
             </div>
             <nav className="pagination" aria-label="Halaman peserta">{p.tickets.links.map((link, index) => {

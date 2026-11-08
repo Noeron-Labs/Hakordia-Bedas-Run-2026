@@ -95,6 +95,38 @@ class ParticipantFilterTest extends TestCase
         $this->assertSame($response->json('props.tickets.data.0.name'), $sheet->getCell('C6')->getValue());
         $this->assertSame(6, $sheet->getHighestDataRow());
         $book->disconnectWorksheets();
-        $this->get('/admin/peserta?'.$query)->assertInertia(fn (Assert $p) => $p->where('tickets.total', 1)->has('tickets.data.0', 10)->missing('allocations')->missing('participant_types')->missing('jersey_sizes')->missing('institutions'));
+        $this->get('/admin/peserta?'.$query)->assertInertia(fn (Assert $p) => $p->where('tickets.total', 1)->has('tickets.data.0', 11)->missing('allocations')->missing('participant_types')->missing('jersey_sizes')->missing('institutions'));
+    }
+
+    public function test_cancellation_filter_excludes_cancelled_tickets_from_both_table_and_excel(): void
+    {
+        [$i, , $allocation] = $this->fixture();
+        $s = app(Registration::class);
+        foreach ([1, 2, 3] as $number) {
+            $hold = $s->reserve($this->input($i, $allocation, $number), 'owner-'.$number);
+            $submission = $s->submit($hold->id, 'owner-'.$number, $this->answers());
+            if ($number < 3) {
+                $ticket = $s->approve($submission->id, $this->reviewer());
+                if ($number === 2) {
+                    $ticket->update(['status' => 'cancelled']);
+                }
+            }
+        }
+        $this->actingAs($this->admin());
+        foreach (['not_cancelled' => 2, 'cancelled' => 1] as $state => $count) {
+            $query = '?cancellation='.$state;
+            $this->get('/admin/peserta'.$query)->assertInertia(fn (Assert $p) => $p->where('tickets.total', $count)->where('filters.cancellation', $state));
+            $book = $this->readSpreadsheet($this->get('/admin/peserta-ekspor'.$query)->assertOk()->streamedContent());
+            $sheet = $book->getActiveSheet();
+            $this->assertSame(1, $book->getSheetCount());
+            $this->assertSame(5 + $count, $sheet->getHighestDataRow());
+            for ($row = 6; $row <= 5 + $count; $row++) {
+                $this->assertSame($state === 'cancelled', $sheet->getCell('X'.$row)->getValue() === 'Tidak berlaku');
+            }
+            $book->disconnectWorksheets();
+        }
+        $this->get('/admin/peserta?validation=valid&cancellation=not_cancelled')->assertInertia(fn (Assert $p) => $p->where('tickets.total', 1));
+        $this->getJson('/admin/peserta?cancellation=unknown')->assertUnprocessable();
+        $this->getJson('/admin/peserta-ekspor?cancellation=unknown')->assertUnprocessable();
     }
 }

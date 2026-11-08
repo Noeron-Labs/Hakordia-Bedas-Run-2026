@@ -239,7 +239,10 @@ class AdminController extends Controller
         $filters = $report->filters($r);
 
         return Inertia::render('Participants', [
-            'tickets' => fn () => $report->query($filters)->paginate(30)->appends($filters)->through(fn ($record) => collect($report->row($record, true))->only(['id', 'nik', 'name', 'bib', 'lane', 'batch', 'activity', 'institution_name', 'validation_status', 'pickup_status'])->all()),
+            'tickets' => fn () => $report->query($filters)->paginate(30)->appends($filters)->through(fn ($record) => [
+                ...collect($report->row($record, true))->only(['id', 'nik', 'name', 'bib', 'lane', 'batch', 'activity', 'institution_name', 'validation_status', 'pickup_status'])->all(),
+                'ticket_state' => $record->ticket_code,
+            ]),
             'status_options' => fn () => collect(ParticipantReport::STATUSES)->only(['validation', 'pickup'])->all(),
             'batches' => fn () => Batch::orderByDesc('id')->get(['id', 'name']),
             'activities' => fn () => Activity::all(['id', 'name']),
@@ -270,13 +273,36 @@ class AdminController extends Controller
         $data = collect($report->row($record, true))->only(array_column($columns, 'key'))->all();
         $this->audit($r, 'participant.viewed', $id);
         $backQuery = http_build_query([...$filters, 'page' => $context['page'] ?? null]);
+        $cancellation = null;
+        if ($record->ticket_id && $record->lane === 'internal') {
+            $ticket = Ticket::findOrFail($record->ticket_id);
+            $members = $ticket->package()->get();
+            $audit = Audit::where('action', 'ticket.cancelled')->where('subject', $ticket->id)->first();
+            $cancellation = [
+                'url' => '/admin/peserta/'.$ticket->id.'/batalkan'.($backQuery ? '?'.$backQuery : ''),
+                'count' => $members->count(), 'cancelled' => $ticket->status === 'cancelled',
+                'collected' => Pickup::whereIn('ticket_id', $members->modelKeys())->exists(),
+                'reason' => $audit?->reason, 'at' => $audit?->created_at, 'actor' => $audit ? User::find($audit->user_id)?->name : null,
+            ];
+        }
 
         return Inertia::render('ParticipantDetail', [
             'participant' => ['no' => $context['no'] ?? null, ...$data],
             'guardian_consent_url' => ($submission = Submission::find($record->submission_id)) && isset($submission->private_data['guardian_document']) ? '/admin/validasi/'.$submission->id.'/surat-wali' : null,
             'columns' => $columns,
             'back_url' => '/admin/peserta'.($backQuery ? '?'.$backQuery : ''),
+            'cancellation' => $cancellation,
         ]);
+    }
+
+    public function cancelInvitation(Request $r, string $id, Registration $service, ParticipantReport $report)
+    {
+        $data = $r->validate(['reason' => 'required|string|min:5|max:1000', 'confirmed' => 'required|accepted', 'page' => 'nullable|integer|min:1']);
+        $filters = $report->filters($r);
+        $service->cancelInvitation($id, $r->user(), $data['reason']);
+        $query = http_build_query([...$filters, 'page' => $data['page'] ?? null]);
+
+        return redirect('/admin/detail-peserta/'.$id.($query ? '?'.$query : ''))->with('message', 'Pendaftaran Undangan dibatalkan. Kuota kembali tersedia; tiket dan QR tidak berlaku.');
     }
 
     public function export(Request $r, ParticipantReport $report)

@@ -37,7 +37,7 @@ class SubmissionController extends Controller
         });
         $ticket = Ticket::where('reservation_id', $submission->reservation_id)->first();
 
-        return Inertia::render('Submission', ['submission' => $submission->only('id', 'status', 'created_at', 'rejection_reason'), 'ticket_url' => $ticket?->status === 'valid' ? '/tiket/'.$ticket->access_token : null, 'members' => $members]);
+        return Inertia::render('Submission', ['submission' => [...$submission->only('id', 'status', 'created_at', 'rejection_reason'), 'cancelled' => $ticket?->status === 'cancelled'], 'ticket_url' => $ticket?->status === 'valid' ? '/tiket/'.$ticket->access_token : null, 'members' => $members]);
     }
 
     public function check(Request $request, Operations $operations)

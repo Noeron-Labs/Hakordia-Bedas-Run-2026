@@ -34,7 +34,7 @@ test('navbar mempertahankan logo resmi, navigasi lengkap dan CTA mengikuti statu
     assert.match(html,/class="site-header landing-header" data-scrolled="false"/);
     assert.doesNotMatch(html,/landing-header-date|12 Desember 2026/);
     assert.match(html,/src="\/assets\/hakordia-2026.webp" width="960" height="355"/);
-    for(const label of ['Timeline','Kegiatan','Race Kit','Panduan','FAQ','Persuratan','Cek Tiket'])assert.equal((html.match(new RegExp('>'+label+'(?:<|$)','g'))||[]).length,2,label);
+    for(const label of ['Timeline','Kegiatan','Race Kit','Panduan','FAQ','Unduh Dokumen','Cek Tiket'])assert.equal((html.match(new RegExp('>'+label+'(?:<|$)','g'))||[]).length,2,label);
     assert.match(html,/href="\/daftar"[^>]*>Daftar Gratis/);
     assert.match(html,/aria-label="Menu navigasi" aria-controls="landing-mobile-menu"/);
     registration.setup(false);html=renderToStaticMarkup(render());assert.match(html,/href="\/#pendaftaran"[^>]*>Segera Dibuka/);assert.doesNotMatch(html,/href="\/daftar"/);

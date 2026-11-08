@@ -16,13 +16,14 @@ export default function Submission({
     submission: {
         id: string;
         status: string;
+        cancelled?: boolean;
         created_at: string;
         rejection_reason: string | null;
     };
     ticket_url: string | null;
 }) {
     const Icon =
-        submission.status === "valid"
+        submission.cancelled ? XCircle : submission.status === "valid"
             ? CheckCircle2
             : submission.status === "rejected"
               ? XCircle
@@ -38,14 +39,14 @@ export default function Submission({
                 />
                 <Icon size={48} aria-hidden="true" />
                 <h1>
-                    {submission.status === "valid"
+                    {submission.cancelled ? "Pendaftaran Dibatalkan" : submission.status === "valid"
                         ? "Pendaftaran Valid"
                         : submission.status === "rejected"
                           ? "Pendaftaran Ditolak"
                           : "Pendaftaran berhasil dikirim"}
                 </h1>
                 <p>
-                    {submission.status === "pending"
+                    {submission.cancelled ? "Pendaftaran dibatalkan oleh panitia. Tiket dan QR tidak berlaku. Hubungi panitia untuk informasi lebih lanjut." : submission.status === "pending"
                         ? "Data Anda sedang menunggu validasi admin. Tiket dan QR akan tersedia setelah dinyatakan valid."
                         : submission.status === "valid"
                           ? "Data Anda sudah divalidasi admin. Tiket siap digunakan."
@@ -76,7 +77,7 @@ export default function Submission({
                                             Buka & Unduh Tiket
                                         </Link>
                                     ) : (
-                                        "Tiket dan QR belum diterbitkan."
+                                        submission.cancelled ? "Tiket dan QR tidak berlaku." : "Tiket dan QR belum diterbitkan."
                                     )}
                                 </p>
                             </article>

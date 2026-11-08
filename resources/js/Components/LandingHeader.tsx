@@ -9,7 +9,7 @@ const links = [
     { href: '/#race-kit', label: 'Race Kit' },
     { href: '/#panduan', label: 'Panduan' },
     { href: '/#faq', label: 'FAQ' },
-    { href: '/persuratan', label: 'Persuratan' },
+    { href: '/persuratan', label: 'Unduh Dokumen' },
     { href: '/cek-tiket', label: 'Cek Tiket' },
 ];
 

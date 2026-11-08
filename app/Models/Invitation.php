@@ -18,11 +18,11 @@ class Invitation extends Model
 
     public function counts(CarbonImmutable $now): array
     {
-        $issued = Ticket::whereIn('reservation_id', Reservation::where('invitation_id', $this->id)->select('id'))->count();
+        $issued = Ticket::where('status', 'valid')->whereIn('reservation_id', Reservation::where('invitation_id', $this->id)->select('id'))->count();
         $held = Reservation::where('invitation_id', $this->id)->where('status', 'held')->where('expires_at', '>', $now)->count();
 
         $pending = Reservation::where('invitation_id', $this->id)->where('status', 'submitted')->count();
 
-        return ['issued' => $issued, 'held' => $held, 'pending' => $pending, 'available' => $this->getRawOriginal('draft_data') !== null && Reservation::where('invitation_id', $this->id)->where('status', 'rejected')->exists() ? 0 : max(0, $this->max_uses - $issued - $held - $pending)];
+        return ['issued' => $issued, 'held' => $held, 'pending' => $pending, 'available' => $this->getRawOriginal('draft_data') !== null && Reservation::where('invitation_id', $this->id)->whereIn('status', ['rejected', 'converted'])->exists() ? 0 : max(0, $this->max_uses - $issued - $held - $pending)];
     }
 }

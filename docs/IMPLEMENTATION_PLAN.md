@@ -884,3 +884,77 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 - [x] Pemeriksaan akhir frontend: **132 tes lulus**, TypeScript dan build produksi lulus. Suite PHP 8.4/PostgreSQL menjalankan **225 tes: 224 lulus, satu gagal pada detektor QR alat tes**. Pola token gagal direproduksi; OpenCV membaca gambar tiket utuh yang sama dengan token tepat. Alat tes ZXing kini mencoba gambar utuh pada skala asli/setengah dan empat orientasi, tetap membandingkan token; pola gagal ditambahkan sebagai regresi. Uji TicketQrTest sesudah perbaikan lulus dua kali, masing-masing **1 tes/22 assertion**, termasuk token acak baru. Pint tes tersebut dan diff check lulus. Suite backend lengkap tidak diulang setelah perubahan yang hanya menyentuh alat tes ini; CI menjalankannya kembali.
 - [x] Staging memakai path eksplisit, tanpa environment/master desain/upload privat/bundle build; pemeriksaan path serta pola kunci privat dasar lulus, bukan audit rahasia lengkap. Tidak ada migration baru dibanding c50a59f. Siapkan push main dan tag spesifik secara atomic, tanpa force push.
 - [ ] GitHub Actions dan deployment VPS tidak dinyatakan lulus oleh pemeriksaan lokal. Jalankan app/web/worker/scheduler dari rilis yang sama dan pertahankan environment/volume persisten. Safari, HP/kamera/scanner fisik dan load test production belum diverifikasi.
+
+
+## Uji beban production — 7 November 2026
+
+- [x] Pengguna mengizinkan akses SSH VPS dan uji kapasitas; jalankan Grafana k6 dari mesin terpisah, GET publik/status tanpa mutasi data peserta. Runtime FPM 12 worker terverifikasi; 4 vCPU/16 GB berbagi beberapa aplikasi. Skrip dan hasil mentah sementara di tmp/load-test-2026-11-07, kredensial tidak disimpan.
+- [x] Delapan eksekusi k6, 3.119 request: beban campuran 5 req/detik lulus; 10 req/detik bervariasi; status 25 req/detik lulus singkat; status 50 req/detik dihentikan otomatis dengan p95 6,93 detik; campuran 20 req/detik dihentikan dengan 17 timeout/979 request. Tidak melanjutkan ke lonjakan ribuan akses. CPU steal maksimum 82% dan peringatan max_children ditemukan; memori longgar, tidak ada restart/OOM, deadlock teramati 0.
+- [x] Jumlah tiket/reservasi/pengajuan/batch/alokasi sama sebelum/sesudah. Probe akhir beranda HTTP 200/0,23 detik; generator, monitoring dan SSH/ControlMaster agen dihentikan. Password tidak ditulis ke laporan/file. Laporan Markdown: docs/LOAD_TEST_PRODUCTION_2026-11-07.md. Tanpa perubahan source aplikasi, deploy, tuning, commit atau push pada sesi ini.
+- [ ] Belum dapat menyatakan siap war tiket ribuan orang. Perlu diagnosis steal/latensi, profiling dan perbaikan terukur, kemudian uji transaksi staging terisolasi serta spike/soak. Dataset production masih kecil; sesi ini bukan bukti kapasitas POST reservasi atau distribusi aset penuh.
+
+
+## Ekspor laporan PDF — 7 November 2026
+
+- [x] Konversi laporan production menjadi PDF 6 halaman di output/pdf/Laporan_Uji_Beban_Production_HAKORDIA_2026-11-07.pdf. Tabel hasil memakai halaman landscape; bagian narasi portrait, font tertanam, header/footer dan nomor halaman konsisten. Sumber Markdown dipertahankan.
+- [x] Seluruh halaman dirender dan ditinjau, tabel diperiksa pada ukuran penuh. Ekstraksi teks memverifikasi seluruh narasi, metrik utama, batas teks dan pola kredensial dasar; tanpa uji server tambahan atau perubahan aplikasi. PDF/output tidak dimasukkan ke Git.
+
+
+## PHP default terminal laptop — 8 November 2026
+
+- [x] Ganti dua PATH PHP pada konfigurasi Zsh pengguna dari Homebrew php@8.3 ke php@8.4, dengan backup konfigurasi sebelumnya. Shell Zsh login/interaktif baru memakai PHP 8.4.27; Artisan Laravel 13.39.0 dan composer check-platform-reqs --no-dev lulus. Terminal lama perlu source ~/.zshrc atau dibuka ulang. Tidak mengubah instalasi versi lain, service PHP-FPM, Docker, database atau environment proyek.
+
+
+## Participant Benefits dan label navbar — 8 November 2026
+
+- [x] Tambahkan benefit keempat Nomor BIB, memakai dua turunan WebP resmi A5 - 11/A5 - 12 (5K/2K) masing-masing 900 × 635, total 74.858 byte. Master tidak diubah. Empat kolom desktop, dua hingga 1100 px dan satu hingga 700 px; pertahankan subgrid untuk sejajarkan judul/garis/ikon. Tidak mengubah tiket/BIB peserta atau display.
+- [x] LandingHeader desktop/mobile memakai Unduh Dokumen menuju /persuratan; Header publik biasa sudah diubah pengguna dan dipertahankan. Naikkan breakpoint menu landing ke 1200 px agar label lebih panjang tetap muat. Perubahan pengguna pada Home/UI/SearchSelect dipertahankan.
+- [x] Dua belas tes terkait landing/header/dokumen, TypeScript dan build produksi lulus. QA native Chrome lokal desktop dan emulasi 360 × 800: empat benefit, kedua BIB utuh di mobile, menu Unduh Dokumen tersedia. DevTools ditutup sesudah pemeriksaan. Console masih menampilkan 409 polling Registration.tsx yang telah tercatat sebelumnya; tidak mengklaim console bersih dan tidak mengubah alur polling pada revisi tampilan ini.
+- [ ] Tablet/Safari/HP fisik belum diuji secara visual; aturan dua kolom disiapkan melalui CSS. Tidak mengulang backend/concurrency karena tidak berubah. Belum commit, push atau deploy.
+
+
+## Penggantian aset BIB benefit — 8 November 2026
+
+- [x] Ganti dua pratinjau landing dengan master pilihan pengguna BIB 5K NEW.png dan BIB 2K NEW.png. Inspeksi kedua master, pertahankan seluruh tulisan/warna dan file asli; turunan WebP 900 × 636, kualitas 84, total 75.968 byte. Turunan lama disalin ke tmp/benefits-qa/previous-bib sebelum ditimpa. URL dan layout tetap, tanpa mengubah penomoran BIB/tiket atau photobooth.
+- [x] Tujuh tes landing, build produksi dan diff check lulus. Dimensi turunan 900 × 636 diverifikasi dan atribut gambar disamakan. Browser tidak diulang untuk revisi aset ini. Belum commit, push atau deploy.
+
+
+## Kebijakan pembatalan Undangan — 8 November 2026
+
+- [x] Catat keputusan pengguna: peserta Undangan yang berhasil dibatalkan mengembalikan kuota; bila race pack sudah diambil maka pendaftaran tidak dapat dibatalkan dan kuota tidak berubah. Pertahankan BIB terbit, nonaktifkan QR pada pembatalan, audit alasan dan cegah pemulihan kuota berulang saat retry. Pemeriksaan pengambilan dan pembatalan nantinya wajib konsisten secara transaksional.
+- [x] Implementasi pembatalan khusus admin aktif pada Detail Peserta di Peserta & Ekspor, wajib alasan 5–1.000 karakter dan konfirmasi eksplisit. Utama/pendamping dibatalkan bersama; jika salah satunya memiliki riwayat pengambilan (termasuk yang dikoreksi), seluruh paket ditolak. Pembatalan jalur Umum tidak ditambahkan.
+- [x] Transaksi kapasitas + lock tiket berurutan berbagi dengan serah terima: tiket menjadi cancelled dan audit ticket.cancelled hanya sekali per tiket. Kuota alokasi/opsi pendaftaran/batas tautan kelompok/dashboard menghitung tiket valid; tanpa counter pengembalian yang dapat berlipat. Tautan pribadi tetap terpakai. Riwayat Valid pengajuan, reservasi converted, NIK, BIB, token dan nomor khusus tetap disimpan; tidak membuka pengajuan ulang atau menggunakan ulang BIB. Tidak memerlukan migrasi database.
+- [x] QR/unduhan dan scanner menolak tiket batal; receipt tidak mengklaim tiket siap, display mengosongkan tiket batal, antrean tidak menampilkan/memilihnya. Kontrol photobooth juga mengunci tiket sebelum menampilkan. Detail mencatat alasan/admin/waktu dan Log Sistem mengenali pembatalan; Excel tetap satu sheet/29 kolom dengan status tiket Tidak berlaku.
+- [x] Tujuh tes PostgreSQL terarah lulus (167 assertion), mencakup pembatalan paket dari pendamping, retry, kuota tersedia, BIB bertahan setelah expiry, pribadi/legacy, izin admin, validasi input, QR/scanner/display dan receipt. Dua tes concurrency proses terpisah membuktikan pembatalan vs serah terima dan pembatalan berulang vs slot terakhir. Seluruh 133 tes frontend, TypeScript, build produksi dan Pint terkait lulus.
+- [x] Run backend lengkap PostgreSQL memeriksa 232 tes/4.822 assertion: 230 langsung lulus; dua ekspektasi lama (kuota tiket batal tetap ditahan dan jumlah tiket aktif di dashboard) disesuaikan dengan keputusan baru. Run ulang 24 tes relevan/412 assertion seluruhnya lulus, termasuk kedua regresi tersebut, pendaftaran publik, dashboard, pembatalan dan dua skenario concurrency baru. Tidak ada perubahan kode aplikasi setelah run lengkap.
+- [x] QA native Chrome lokal memakai data sintetis di hakordia_test pada server sementara 127.0.0.1:8009: buka detail, isi alasan, centang konfirmasi, pembatalan dua peserta sukses dan tetap di halaman detail dengan notifikasi/audit. Desktop formulir dan hasil mobile emulasi 360 × 800 terbaca tanpa meluber. Tab/DevTools dan server sementara ditutup; jalur login QA di tmp dihapus. Tidak mengubah database aplikasi/production.
+- [ ] Belum diuji pada HP fisik/Safari atau production. Belum commit, push atau deploy.
+
+
+## Penanda jalur peserta pada kategori — 8 November 2026
+
+- [x] Ganti tiga kapsul Umum & Undangan / Khusus Peserta Undangan pada 5K, 2K dan Integrity Parade menjadi informasi statis bergaya olahraga: label Jalur peserta, teks kapital miring dan aksen lintasan hijau/kuning. Tanpa bingkai membulat, hover, fokus atau handler tombol. Parade tetap berada di tengah. Gunakan CSS bersama story-audience; hapus aturan story-tags lama yang tidak dipakai, termasuk sisa hero. Aset resmi dan aturan pendaftaran tetap.
+- [x] TypeScript, build produksi, 15 tes landing/scroll serta diff check lulus. QA Chrome lokal pada ketiga kategori desktop dan emulasi 360 × 800: penanda terbaca dan muat, berbeda jelas dari CTA Daftar 5K. DevTools ditutup setelah QA. Polling Registration.tsx masih mencatat 409 yang telah teramati pada sesi sebelumnya; tidak diubah dalam revisi visual ini.
+- [ ] HP fisik/Safari dan production belum diuji. Tidak mengulang tes database karena hanya markup/CSS berubah. Belum commit, push atau deploy.
+
+
+## Badge peserta dibatalkan — 8 November 2026
+
+- [x] Tampilkan badge merah Dibatalkan di bawah nama peserta pada tabel Peserta & Ekspor jika status tiket cancelled. Tambahkan hanya metadata ticket_state pada props daftar; status Validasi tetap riwayat keputusan admin. Tidak menambah kolom atau mengubah format Excel. Gunakan gaya badge status yang sudah ada.
+- [x] Perbarui ekspektasi payload daftar dan siapkan pemeriksaan render untuk cancelled/valid/unissued.
+- [ ] Sesuai instruksi pengguna, tidak menjalankan tes/build atau mengakses browser. Pengujian tampilan dilakukan pengguna. Belum commit, push atau deploy.
+
+
+## Filter pembatalan Peserta & Ekspor — 8 November 2026
+
+- [x] Tambahkan select Status pembatalan: Semua, Tidak dibatalkan dan Dibatalkan. Gunakan useAutomaticFilters yang sama: select langsung, pembatalan request lama, reset halaman 1, penguncian ekspor selama hasil belum sesuai, serta parameter pagination/detail tetap terjaga.
+- [x] Validasi enum cancellation pada server dan terapkan pada query bersama daftar/Excel. not_cancelled mengecualikan ticket_code cancelled (termasuk pengajuan belum bertiket karena kode unissued tidak null); cancelled hanya tiket batal. Dapat digabung dengan validasi/kategori/instansi/filter lain. Tidak mengubah template Excel atau data peserta.
+- [x] Siapkan pengujian kesamaan daftar/Excel, kombinasi validasi, input filter invalid dan tautan ekspor/detail; sesuaikan ekspektasi metadata badge pada tes daftar lama.
+- [x] Build produksi dan diff check lulus.
+- [ ] Sesuai permintaan pengguna, tidak membuka browser dan tidak menjalankan tes backend/frontend; verifikasi fungsional filter/Excel diserahkan kepada pengguna. Belum commit, push atau deploy.
+
+
+## Persiapan push GitHub — 8 November 2026
+
+- [x] Pengguna meminta push ke origin/main untuk dideploy sendiri. Remote dikonfirmasi ke Noeron-Labs/Hakordia-Bedas-Run-2026; fetch sebelum commit menunjukkan main lokal/remote sama pada e2bf36c. Sertakan revisi lokal yang telah dikerjakan dan perubahan pengguna, turunan BIB publik, tes dan dokumentasi; master aset, .env, file privat, PDF laporan output dan skrip sementara tetap diabaikan Git.
+- [x] Build terbaru filter pembatalan telah lulus. Tidak membuka browser atau menjalankan ulang tes fungsional, mengikuti batas pemeriksaan pengguna. Tidak melakukan deployment.

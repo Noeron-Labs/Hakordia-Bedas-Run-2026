@@ -48,7 +48,7 @@ class OperationsController extends Controller
         $b = Booth::findOrFail($id);
         $t = $b->current_ticket_id ? Ticket::find($b->current_ticket_id) : null;
 
-        return response()->json(['current' => $t && $t->status === 'valid' ? $ops->poster($t) : null, 'entries' => BoothEntry::where('booth_id', $id)->whereIn('status', ['queued', 'showing', 'done'])->orderByRaw("CASE WHEN status IN ('queued', 'showing') THEN 0 ELSE 1 END")->orderByRaw("CASE WHEN status IN ('queued', 'showing') THEN sequence ELSE -sequence END")->limit(100)->get()->map(function ($e) use ($ops) {
+        return response()->json(['current' => $t && $t->status === 'valid' ? $ops->poster($t) : null, 'entries' => BoothEntry::where('booth_id', $id)->whereIn('ticket_id', Ticket::where('status', 'valid')->select('id'))->whereIn('status', ['queued', 'showing', 'done'])->orderByRaw("CASE WHEN status IN ('queued', 'showing') THEN 0 ELSE 1 END")->orderByRaw("CASE WHEN status IN ('queued', 'showing') THEN sequence ELSE -sequence END")->limit(100)->get()->map(function ($e) use ($ops) {
             $t = Ticket::findOrFail($e->ticket_id);
 
             return [...$e->only('id', 'status'), ...$ops->poster($t), 'id' => $e->id];

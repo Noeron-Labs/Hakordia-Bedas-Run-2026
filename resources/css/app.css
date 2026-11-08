@@ -2858,6 +2858,7 @@ td.break {
 .participant-validation.status-pending { color: #765300; background: #fff4c2; border-color: #dfca7b; }
 .participant-validation.status-rejected { color: #932f23; background: #fbeae5; border-color: #dfb7af; }
 .participant-validation.status-legacy { color: var(--muted); background: #eef0e9; }
+.participant-cancelled { display: table; margin-top: 6px; }
 .pagination span[aria-disabled="true"] { padding: 10px 14px; color: var(--muted); opacity: .65; }
 
 .review-list { margin-top: 24px; }

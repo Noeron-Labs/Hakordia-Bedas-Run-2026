@@ -4,6 +4,7 @@ import { StaffLayout, Link, wib } from '../Components/UI';
 type Log = { id: number; action: string; actor: string | null; subject: string; reason: string | null; created_at: string };
 type Props = { logs: { data: Log[]; total: number; from: number | null; to: number | null; links: { url: string | null; active: boolean; label: string }[] } };
 const actions: Record<string, string> = {
+    'ticket.cancelled': 'Pendaftaran Undangan dibatalkan',
     'submission.approved': 'Pendaftaran divalidasi', 'submission.rejected': 'Pendaftaran ditolak', 'submission.viewed': 'Detail validasi dibuka',
     'participant.viewed': 'Detail peserta dibuka', 'participants.exported': 'Data peserta diekspor', 'guardian_consent.downloaded': 'Surat wali diunduh',
     'race_pack.collected': 'Race pack diserahkan', 'race_pack.corrected': 'Pengambilan race pack dikoreksi',

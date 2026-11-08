@@ -175,3 +175,15 @@ Judul setiap produk dipindahkan ke figcaption sebelum gambar, menjadi heading be
 - Poster: `public/assets/hero-poster.webp`, **171.244 byte**, 1600 × 900, frame detik 15, WebP kualitas 75. Poster ditinjau visual, tanpa gambar generatif atau stok.
 - Alat optimasi sementara: imageio-ffmpeg 0.8.1 (binary FFmpeg 9.0) pada virtualenv di /tmp; cwebp yang sudah tersedia. Tidak menambah dependensi npm/Composer atau kebutuhan FFmpeg di container production. Docker menyalin public/assets yang sama ke web Nginx.
 - Implementasi: HeroVideo memuat src hanya setelah memeriksa reduced motion, memakai muted/loop/playsInline dan preload none, dengan kontrol Jeda/Putar. Poster dan background hijau tetap tersedia pada autoplay ditolak/gagal. Overlay hijau gelap, teks krem/kuning dan countdown transparan menggantikan komposisi maskot/awan/skyline hero; pita resmi dipertahankan.
+
+
+### BIB pada Participant Benefits — 8 November 2026
+
+Revisi pengguna: master BIB 5K NEW.png dan BIB 2K NEW.png di Mendali & Race Kit/BIB ditinjau dan digunakan sebagai desain BIB fisik 5K/2K, menggantikan pratinjau A5 sebelumnya. Contoh tulisan pada master dipertahankan persis (5K: M2 1801; 2K: F2 1501); pratinjau ini bukan logika penerbitan nomor peserta atau template display monitor. Master 5950 × 4200 dipertahankan; turunan WebP kualitas 84, 900 × 636 tanpa crop ditambahkan untuk landing, lazy/async dan object-fit contain.
+
+| Turunan publik | Master | Byte |
+| --- | --- | ---: |
+| bib-benefit-5k.webp | BIB 5K NEW.png | 38.264 |
+| bib-benefit-2k.webp | BIB 2K NEW.png | 37.704 |
+
+Total kedua pratinjau 75.968 byte. Tidak mengubah aset atau logika penomoran BIB/tiket/photobooth.

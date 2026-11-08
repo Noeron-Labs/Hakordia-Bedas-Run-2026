@@ -11,6 +11,7 @@ use App\Models\Identity;
 use App\Models\Institution;
 use App\Models\Invitation;
 use App\Models\ParticipantType;
+use App\Models\Pickup;
 use App\Models\Reservation;
 use App\Models\Submission;
 use App\Models\Ticket;
@@ -65,7 +66,7 @@ class Registration
     public function counts(Allocation $allocation, ?CarbonImmutable $now = null): array
     {
         $now ??= self::time();
-        $issued = Ticket::where('allocation_id', $allocation->id)->count();
+        $issued = Ticket::where('allocation_id', $allocation->id)->where('status', 'valid')->count();
         $held = Reservation::where('allocation_id', $allocation->id)->where('status', 'held')->where('expires_at', '>', $now)->count();
 
         $pending = Reservation::where('allocation_id', $allocation->id)->where('status', 'submitted')->count();
@@ -89,7 +90,7 @@ class Registration
         $batches = Batch::all()->keyBy('id');
         $activities = Activity::all()->keyBy('id');
         $types = ParticipantType::all()->keyBy('id');
-        $issued = Ticket::selectRaw('allocation_id, count(*) as total')->groupBy('allocation_id')->pluck('total', 'allocation_id');
+        $issued = Ticket::where('status', 'valid')->selectRaw('allocation_id, count(*) as total')->groupBy('allocation_id')->pluck('total', 'allocation_id');
         $held = Reservation::where('status', 'held')->where('expires_at', '>', $now)->selectRaw('allocation_id, count(*) as total')->groupBy('allocation_id')->pluck('total', 'allocation_id');
 
         $pending = Reservation::where('status', 'submitted')->selectRaw('allocation_id, count(*) as total')->groupBy('allocation_id')->pluck('total', 'allocation_id');
@@ -472,6 +473,35 @@ class Registration
             Audit::create(['user_id' => $admin->id, 'action' => 'submission.rejected', 'subject' => $id, 'reason' => trim($reason)]);
 
             return $submission;
+        });
+    }
+
+    public function cancelInvitation(string $id, User $admin, string $reason): void
+    {
+        abort_unless($admin->active && $admin->role === 'admin', 403);
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 1000) {
+            throw ValidationException::withMessages(['reason' => 'Alasan pembatalan wajib diisi, 5–1.000 karakter.']);
+        }
+        $this->locked(function () use ($id, $admin, $reason) {
+            $ticket = Ticket::findOrFail($id);
+            // Lock tiket yang sama dengan serah terima; salah satu operasi harus selesai lebih dahulu.
+            $members = $ticket->package()->orderBy('id')->lockForUpdate()->get();
+            if (Allocation::whereIn('id', $members->pluck('allocation_id'))->where('lane', '!=', 'internal')->exists()) {
+                self::fail('Pembatalan ini hanya tersedia untuk peserta Undangan.');
+            }
+            if (Pickup::whereIn('ticket_id', $members->modelKeys())->exists()) {
+                self::fail('Pendaftaran tidak dapat dibatalkan karena race pack peserta atau pendamping sudah diambil.');
+            }
+            foreach ($members as $member) {
+                if ($member->status === 'cancelled') {
+                    continue;
+                }
+                abort_unless($member->status === 'valid', 422, 'Status tiket tidak dapat dibatalkan.');
+                $member->update(['status' => 'cancelled']);
+                Audit::create(['user_id' => $admin->id, 'action' => 'ticket.cancelled', 'subject' => $member->id, 'reason' => $reason]);
+            }
+            // Reservasi tetap converted agar nomor BIB terbit tidak dilepas oleh cleanup.
         });
     }
 
