@@ -17,6 +17,7 @@ import {
     Mail,
     Tags,
     ScrollText,
+    ChevronDown,
     X,
     type LucideIcon,
 } from "lucide-react";
@@ -145,8 +146,55 @@ export function StaffLayout({
     const { user, flash, admin_navigation } = page.props;
     const [menuOpen, setMenuOpen] = useState(false);
     const currentPath = page.url.split("?")[0];
+    const isActive = (path: string) =>
+        currentPath === path ||
+        (path === "/admin/validasi" && currentPath.startsWith("/admin/detail-validasi/")) ||
+        (path === "/admin/peserta" && currentPath.startsWith("/admin/detail-peserta/")) ||
+        (path === "/petugas/race-pack/dashboard" && currentPath.startsWith("/petugas/race-pack/peserta/"));
+    const adminItems = (keys: string[]) => keys.flatMap((key) => {
+        const item = admin_navigation?.[key];
+        return item ? [{ ...item, Icon: adminIcons[key] || LayoutDashboard }] : [];
+    });
+    const adminGroups = [
+        {
+            label: "Pendaftaran",
+            Icon: Users,
+            items: [
+                { path: "/admin/peserta", label: "Peserta & Ekspor", Icon: Users },
+                ...adminItems(["reviews", "drafts", "invites"]),
+            ],
+        },
+        {
+            label: "Data Master",
+            Icon: Building2,
+            items: adminItems(["institution_directory", "institutions", "batches", "allocations", "participant_types"]),
+        },
+        {
+            label: "Konten Acara",
+            Icon: Info,
+            items: adminItems(["information", "faqs"]),
+        },
+        {
+            label: "Operasional",
+            Icon: ScanLine,
+            items: [
+                { path: "/petugas/race-pack/dashboard", label: "Dashboard Race Pack", Icon: LayoutDashboard },
+                { path: "/petugas/race-pack", label: "Scan Race Pack", Icon: ScanLine },
+                ...adminItems(["booths"]),
+                { path: "/petugas/booth", label: "Operator Photo Booth", Icon: Camera },
+            ],
+        },
+        {
+            label: "Sistem",
+            Icon: UserCog,
+            items: [
+                { path: "/akun", label: "Pengaturan Akun", Icon: UserCog },
+                ...adminItems(["users", "logs"]),
+            ],
+        },
+    ];
     const navLink = (path: string, label: string, Icon: LucideIcon) => {
-        const active = currentPath === path || (path === "/admin/validasi" && currentPath.startsWith("/admin/detail-validasi/")) || (path === "/admin/peserta" && currentPath.startsWith("/admin/detail-peserta/")) || (path === "/petugas/race-pack/dashboard" && currentPath.startsWith("/petugas/race-pack/peserta/"));
+        const active = isActive(path);
         return (
             <Link
                 key={path}
@@ -186,40 +234,38 @@ export function StaffLayout({
                         className={menuOpen ? "is-open" : ""}
                         aria-label="Menu petugas"
                     >
-                        {user?.role === "admin"
-                            ? Object.entries(admin_navigation || {}).map(
-                                  ([key, item]) =>
-                                      navLink(
-                                          item.path,
-                                          item.label,
-                                          adminIcons[key] || LayoutDashboard,
-                                      ),
-                              )
-                            : user?.role === 'race_pack'
-                              ? navLink('/petugas/race-pack/dashboard', 'Dashboard Race Pack', LayoutDashboard)
-                              : navLink("/panel", "Ringkasan", LayoutDashboard)}
-                        {user?.role === "admin" && (
-                            <span className="staff-nav-label">OPERASIONAL</span>
+                        {user?.role === "admin" ? (
+                            <>
+                                {adminItems(["summary"]).map((item) =>
+                                    navLink(item.path, item.label, item.Icon),
+                                )}
+                                {adminGroups.filter((group) => group.items.length).map((group) => (
+                                    <details
+                                        className="staff-nav-group"
+                                        key={`${currentPath}-${group.label}`}
+                                        open={group.items.some((item) => isActive(item.path))}
+                                    >
+                                        <summary>
+                                            <group.Icon size={18} aria-hidden="true" />
+                                            <span>{group.label}</span>
+                                            <ChevronDown className="staff-nav-chevron" size={16} aria-hidden="true" />
+                                        </summary>
+                                        <div className="staff-nav-group-links">
+                                            {group.items.map((item) => navLink(item.path, item.label, item.Icon))}
+                                        </div>
+                                    </details>
+                                ))}
+                            </>
+                        ) : (
+                            <>
+                                {user?.role === "race_pack"
+                                    ? navLink("/petugas/race-pack/dashboard", "Dashboard Race Pack", LayoutDashboard)
+                                    : navLink("/panel", "Ringkasan", LayoutDashboard)}
+                                {user?.role === "race_pack" && navLink("/petugas/race-pack", "Scan Race Pack", ScanLine)}
+                                {user?.role === "booth" && navLink("/petugas/booth", "Operator Photo Booth", Camera)}
+                                {user && navLink("/akun", "Pengaturan Akun", UserCog)}
+                            </>
                         )}
-                        {user?.role === "admin" &&
-                            navLink(
-                                "/admin/peserta",
-                                "Peserta & Ekspor",
-                                Users,
-                            )}
-                        {user?.role === 'admin' && navLink('/petugas/race-pack/dashboard', 'Dashboard Race Pack', LayoutDashboard)}
-                        {["admin", "race_pack"].includes(user?.role || "") &&
-                            navLink(
-                                "/petugas/race-pack",
-                                "Scan Race Pack",
-                                ScanLine,
-                            )}
-                        {["admin", "booth"].includes(user?.role || "") &&
-                            navLink(
-                                "/petugas/booth",
-                                "Operator Photo Booth",
-                                Camera,
-                            )}
                     </nav>
                     <div className="staff-user">
                         <strong>{user?.name}</strong>

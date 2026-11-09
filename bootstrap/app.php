@@ -39,6 +39,8 @@ return Application::configure(basePath: dirname(__DIR__))
             } elseif ($request->isMethod('post') && $request->is('reservasi/*/konfirmasi')) {
                 $invited = Reservation::where('id', $request->route('id'))->value('invitation_id');
                 $exception->redirectTo($invited ? '/daftar-undangan' : '/daftar');
+            } elseif ($request->is('akun')) {
+                $exception->redirectTo('/akun');
             } elseif ($request->is('admin/*')) {
                 $exception->redirectTo(AdminController::redirectPath($request));
             }

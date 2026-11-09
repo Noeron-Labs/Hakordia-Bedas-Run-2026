@@ -29,32 +29,47 @@ export default function Booth({
             try {
                 if (id && !inFlight.current) {
                     const next = await api<State>(`/petugas/booth/${id}/state`);
-                    if (!cancelled && version === revision.current && !inFlight.current) setState(next);
+                    if (
+                        !cancelled &&
+                        version === revision.current &&
+                        !inFlight.current
+                    )
+                        setState(next);
                 }
             } catch (e) {
-                if (!cancelled && version === revision.current) setError((e as Error).message);
+                if (!cancelled && version === revision.current)
+                    setError((e as Error).message);
             } finally {
                 if (!cancelled) timer = setTimeout(load, 2000);
             }
         };
         void load();
-        return () => { cancelled = true; clearTimeout(timer); };
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
     }, [id]);
     async function scan(token: string) {
         if (!id || inFlight.current) return;
         inFlight.current = true;
         revision.current++;
-        setBusy(true); setError('');
+        setBusy(true);
+        setError("");
         if (pending.current?.token !== token)
             pending.current = { token, key: crypto.randomUUID() };
         try {
-            setState(await api<State>(`/petugas/booth/${id}/antrean`, {
-                token,
-                request_key: pending.current.key,
-            }));
+            setState(
+                await api<State>(`/petugas/booth/${id}/antrean`, {
+                    token,
+                    request_key: pending.current.key,
+                }),
+            );
             pending.current = null;
         } catch (e) {
-            setError((e as Error).message + ' Display belum terverifikasi; pindai ulang untuk memastikan.');
+            setError(
+                (e as Error).message +
+                    " Display belum terverifikasi; pindai ulang untuk memastikan.",
+            );
         } finally {
             inFlight.current = false;
             setBusy(false);
@@ -64,9 +79,15 @@ export default function Booth({
         if (!id || inFlight.current) return;
         inFlight.current = true;
         revision.current++;
-        setBusy(true); setError('');
+        setBusy(true);
+        setError("");
         try {
-            setState(await api<State>(`/petugas/booth/${id}/kontrol`, { command, entry }));
+            setState(
+                await api<State>(`/petugas/booth/${id}/kontrol`, {
+                    command,
+                    entry,
+                }),
+            );
         } catch (e) {
             setError((e as Error).message);
         } finally {
@@ -89,7 +110,7 @@ export default function Booth({
                                 revision.current++;
                                 setId(Number(e.target.value));
                                 setState({ current: null, entries: [] });
-                                setError('');
+                                setError("");
                                 pending.current = null;
                             }}
                         >
@@ -101,7 +122,6 @@ export default function Booth({
                         </select>
                     </label>
                     {error && <Notice error>{error}</Notice>}
-                    <Notice>Pindai QR untuk langsung menampilkan peserta pada monitor booth yang dipilih. Scan berikutnya mengganti peserta yang sedang tampil.</Notice>
                     <div className="operation-grid">
                         <section className="panel">
                             <h2>Pindai & tampilkan peserta</h2>
@@ -122,13 +142,17 @@ export default function Booth({
                                 <h2>Poster utama acara</h2>
                             )}
                             <div className="button-row">
-                                {state.entries.some(entry => entry.status === 'queued') && <button
-                                    className="button"
-                                    disabled={busy}
-                                    onClick={() => control("next")}
-                                >
-                                    Peserta Berikutnya
-                                </button>}
+                                {state.entries.some(
+                                    (entry) => entry.status === "queued",
+                                ) && (
+                                    <button
+                                        className="button"
+                                        disabled={busy}
+                                        onClick={() => control("next")}
+                                    >
+                                        Peserta Berikutnya
+                                    </button>
+                                )}
                                 <button
                                     className="button button-outline"
                                     disabled={busy}
@@ -211,7 +235,9 @@ export default function Booth({
                                 </tbody>
                             </table>
                             {!state.entries.length && (
-                                <p className="empty">Belum ada peserta dipindai.</p>
+                                <p className="empty">
+                                    Belum ada peserta dipindai.
+                                </p>
                             )}
                         </div>
                     </section>

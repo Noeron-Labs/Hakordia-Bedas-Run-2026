@@ -8,6 +8,8 @@ import InvitationDrafts, {
 } from "../Components/InvitationDrafts";
 import type { NamePolicy } from "../lib/participantName";
 import Faqs from "../Components/Faqs";
+import PasswordInput from "../Components/PasswordInput";
+import CommitteeContacts, { type CommitteeContact } from "../Components/CommitteeContacts";
 import Dashboard, { type DashboardSummary } from "../Components/Dashboard";
 import Invitations, { type InvitationRow } from "../Components/Invitations";
 type Row = { id: number; [key: string]: any };
@@ -64,7 +66,7 @@ export default function Admin(p: Props) {
     const settings = useForm({
         reservation_minutes: p.settings.reservation_minutes,
         announcement: p.settings.announcement || "",
-        contact: p.settings.contact || "",
+        contacts: p.settings.contacts as CommitteeContact[],
         race_pack_info: p.settings.race_pack_info || "",
         race_pack_invitation_info: p.settings.race_pack_invitation_info || "",
         jersey_sizes: p.settings.jersey_sizes as string[],
@@ -117,14 +119,23 @@ export default function Admin(p: Props) {
         hint?: string,
     ) => (
         <Field label={label} error={f.errors[name]} hint={hint}>
-            <input
-                type={type}
-                value={f.data[name] ?? ""}
-                onChange={(e) => f.setData(name, e.target.value)}
-                required={name !== "password" || !editing?.row}
-                min={type === "number" ? 0 : undefined}
-                maxLength={name === "prefix" ? 8 : undefined}
-            />
+            {type === "password" ? (
+                <PasswordInput
+                    value={f.data[name] ?? ""}
+                    autoComplete="new-password"
+                    onChange={(e) => f.setData(name, e.target.value)}
+                    required={!editing?.row}
+                />
+            ) : (
+                <input
+                    type={type}
+                    value={f.data[name] ?? ""}
+                    onChange={(e) => f.setData(name, e.target.value)}
+                    required
+                    min={type === "number" ? 0 : undefined}
+                    maxLength={name === "prefix" ? 8 : undefined}
+                />
+            )}
         </Field>
     );
     const select = (
@@ -436,7 +447,6 @@ export default function Admin(p: Props) {
                         {(
                             [
                                 "announcement",
-                                "contact",
                                 "race_pack_info",
                                 "race_pack_invitation_info",
                             ] as const
@@ -446,7 +456,6 @@ export default function Admin(p: Props) {
                                 label={
                                     {
                                         announcement: "Pengumuman",
-                                        contact: "Kontak resmi panitia",
                                         race_pack_info:
                                             "Jadwal & lokasi race pack jalur Umum",
                                         race_pack_invitation_info:
@@ -463,6 +472,17 @@ export default function Admin(p: Props) {
                                 />
                             </Field>
                         ))}
+                        <CommitteeContacts
+                            contacts={settings.data.contacts}
+                            errors={settings.errors}
+                            disabled={settings.processing}
+                            onChange={(contacts) => {
+                                if (contacts.length !== settings.data.contacts.length) {
+                                    settings.clearErrors();
+                                }
+                                settings.setData("contacts", contacts);
+                            }}
+                        />
                         <div className="button-row">
                             <button
                                 className="button"

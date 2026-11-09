@@ -1,5 +1,6 @@
 import { useForm } from "@inertiajs/react";
 import { PublicLayout, Field, Notice } from "../Components/UI";
+import PasswordInput from "../Components/PasswordInput";
 export default function Login() {
     const f = useForm({ email: "", password: "" });
     return (
@@ -26,8 +27,7 @@ export default function Login() {
                         />
                     </Field>
                     <Field label="Kata sandi" error={f.errors.password}>
-                        <input
-                            type="password"
+                        <PasswordInput
                             autoComplete="current-password"
                             value={f.data.password}
                             onChange={(e) =>

@@ -1067,3 +1067,107 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 - [x] Ganti pemeriksaan atribut model dengan assertDatabaseHas untuk ID tiket dan status valid. Tes tetap memastikan batch tertutup menolak pengajuan baru tanpa menyisakan reservasi, pengajuan pending dapat disetujui, hanya satu tiket terbit dan halaman tiket dapat dibuka. Tidak mengubah aturan aplikasi, migration atau data production.
 - [x] Suite backend lengkap PHP 8.4 pada PostgreSQL lokal hakordia_test lulus: 247 tes, 5.157 assertion, 268,88 detik, termasuk concurrency. Sintaks tes dan diff check lulus. Database aplikasi/production tidak dipakai.
 - [ ] Browser dan deployment production tidak diuji pada perbaikan ini; source aplikasi/frontend tidak berubah sehingga pemeriksaan frontend/build yang telah lulus tidak diulang. Tunggu hasil workflow GitHub sesudah push sebelum deploy.
+
+
+## Preloader dan pemuatan gambar landing — 10 November 2026
+
+- [x] Inspeksi turunan logo resmi dan poster video yang digunakan. Tambahkan overlay khusus respons HTML awal Home dengan logo HAKORDIA, latar krem, garis lintasan hijau/kuning dan status Memuat halaman. CSS/script kecil inline menampilkan loader saat bundle belum siap. Head memprioritaskan logo dan poster melalui preload.
+- [x] Logo serta poster hero memakai decode dan allSettled untuk melepas loader segera setelah siap atau gagal. Batas tunggu 4,5 detik dan fade 200 ms menjadi keputusan implementasi untuk mencegah overlay tertahan saat bundle/gambar gagal. Video tetap memakai poster dan pemuatan idle yang sudah ada. Navigasi keluar melepas loader, listener dan atribut pemuatan.
+- [x] Selama loader tampil, root aplikasi inert/aria-busy dan scroll terkunci. Pelepasan mengembalikan keyboard/scroll. Overlay tersembunyi secara default ketika JavaScript tidak berjalan. Reduced motion menghentikan animasi lintasan dan transisi. Loader hanya hadir pada respons HTML awal Home.
+- [x] Gambar lazy beranda muncul bertahap melalui event load/error capture. Gambar cache diperiksa saat mount dan penggantian gambar jersey/rute tetap ditangani. Kartu produk mempertahankan latar/tinggi yang sudah tersedia, peta memperoleh latar placeholder dan aspect ratio yang sesuai. Semua memakai ukuran gambar yang sudah ditentukan dan turunan aset aktif.
+- [x] Enam regresi baru mencakup readiness logo/poster, error, gambar cache/dinamis, cleanup/callback terlambat, pemulihan akses keyboard/scroll dan deadline saat bundle gagal. Seluruh 145 tes frontend, TypeScript, build produksi serta diff check lulus. Partial Blade berhasil dirender melalui Laravel.
+- [ ] Browser/perangkat fisik dan pengukuran jaringan lambat belum diuji, mengikuti preferensi pemeriksaan pengguna. Backend/database tidak diubah atau diuji pada revisi UI ini. Belum commit/push/deploy.
+
+
+## Accordion formulir FAQ admin — 10 November 2026
+
+- [x] Setiap FAQ memakai details/summary native dengan nomor dan judul pertanyaan. Item awal tertutup, judul mengikuti isian pertanyaan dan teks panjang dapat membungkus. Panel terbuka memakai border hijau, latar header lembut serta ikon chevron yang mengikuti status. Focus keyboard terlihat melalui border dan reduced motion menghentikan transisi ikon.
+- [x] Tambah FAQ membuka item baru dan memfokuskan pertanyaan setelah render. Error server membuka item terkait dengan penanda Periksa isian FAQ ini. Invalid capture membuka details sebelum browser memfokuskan isian required, sehingga validasi pada item tertutup tetap dapat diperbaiki. Edit/hapus dan tombol Simpan FAQ memakai payload yang sudah ada.
+- [x] Tiga regresi baru memeriksa accordion awal/judul aman/isian required, pembukaan error server/browser serta tambah/fokus/edit/hapus/simpan. Seluruh 148 tes frontend, TypeScript, build produksi dan diff check lulus.
+- [ ] Browser/perangkat fisik belum diuji sesuai preferensi pengguna. Belum commit/push/deploy.
+
+
+## Bullet Pernyataan peserta — 10 November 2026
+
+- [x] Gunakan ul dengan list-style disc outside pada consent-list untuk menampilkan bullet yang sebelumnya direset Preflight. Marker hijau, indentasi gantung dan jarak antarbutir merapikan teks panjang pada ringkasan pendaftaran Umum/Undangan.
+- [x] TypeScript, build produksi dan diff check lulus.
+- [ ] Browser belum diuji sesuai preferensi pengguna. Belum commit/push/deploy.
+
+
+## Informasi batch dan race pack pada tiket — 10 November 2026
+
+- [x] Tambahkan batchName pada model Ticket melalui referensi allocation/batch yang sudah tersimpan. Halaman tiket langsung dan Cek Tiket utama/pendamping membawa nama batch. Perbarui tipe TicketProps dan nullable race_pack_info. Informasi pengambilan memakai pengaturan Informasi Acara sesuai jalur Umum/Undangan melalui racePackInfoFor.
+- [x] Kartu tiket memakai header hijau dengan label GRATIS kuning, nama peserta, BIB besar, kategori, panel Batch pendaftaran, QR berlatarkan putih, blok Pengambilan race pack dan footer Hari acara. Informasi multiline dapat membungkus pada kartu responsif.
+- [x] Unduhan PNG menampilkan informasi yang sama dengan panel hijau/kuning, label dan garis perforasi. Tinggi kanvas mengikuti jumlah baris batch, kategori dan informasi race pack hingga batas pengaturan 3.000 karakter. Nama panjang disesuaikan agar maksimal tiga baris, kata panjang dibungkus dan area QR mendapat ruang tersendiri.
+- [x] Seluruh 149 tes frontend, TypeScript dan build produksi lulus. Empat tes RacePackSchedule (107 assertion) dan 12 tes Companion (308 assertion) lulus pada PostgreSQL lokal hakordia_test yang targetnya diverifikasi. Tes meliputi batch tiket/Cek Tiket/pasangan, jadwal kedua jalur, informasi kosong dan decode QR PNG normal serta teks maksimum. Sintaks PHP, Pint dan diff check lulus.
+- [x] Inspeksi visual PNG sintetis normal dan teks panjang melalui file sementara lokal. Kedua QR berhasil didekode.
+- [ ] QA browser desktop/mobile dan scanner fisik belum dilakukan sesuai preferensi pengguna. Belum commit/push/deploy.
+
+
+## Tiket minimalis dan kesamaan gambar unduhan — 10 November 2026
+
+- [x] Ikuti revisi pengguna dengan latar terang, logo resmi, teks hijau, BIB besar dan garis pemisah tipis. Ukuran teks informasi disesuaikan untuk gambar yang diperkecil di layar. Geometri PNG menyesuaikan nama, batch dan informasi pengambilan multiline.
+- [x] Kartu tiket menampilkan PNG server melalui /tiket/{access}/gambar, memakai generator yang sama dengan endpoint unduh dan status tiket valid yang sama. Respons gambar inline tetap private/no-store. Metadata teks berada pada sr-only agar pembaca layar memperoleh nama/BIB/kategori/batch/race pack/hari acara. Perubahan access mereset status pemuatan kartu.
+- [x] Tombol unduh memakai piksel image yang sudah tampil melalui Canvas pada naturalWidth/naturalHeight, kemudian menyimpan Blob PNG. Tombol menunggu gambar siap dan menangani proses/error. Tautan Blob sementara dibersihkan setelah klik. Pendekatan ini mengikuti gambar yang sudah dilihat, termasuk bila pengaturan server kemudian diperbarui. Dokumentasi resmi drawImage/toBlob MDN telah diperiksa.
+- [x] Tiga regresi baru memeriksa sumber piksel dan resolusi asli, kegagalan gambar/canvas/Blob serta cleanup saat klik gagal. Seluruh 152 tes frontend, TypeScript dan build produksi lulus. Sesuaikan regresi kartu/pasangan dengan endpoint gambar dan tombol unduh.
+- [x] Sebanyak 23 tes PostgreSQL terkait lulus dengan 623 assertion pada hakordia_test lokal yang diverifikasi, mencakup jadwal, pasangan dan pembatalan. PNG endpoint gambar identik byte dengan endpoint unduh untuk data sama. QR PNG normal dan informasi maksimum berhasil didekode. Pint, sintaks PHP dan diff check lulus. Inspeksi visual PNG minimalis normal selesai.
+- [ ] Browser desktop/mobile, unduhan Canvas pada perangkat fisik dan scanner fisik belum diuji. Belum commit/push/deploy.
+
+
+## Tiket sporty minimalis dan kalimat race pack — 10 November 2026
+
+- [x] Tambahkan aksen diagonal hijau/kuning tipis pada tepi atas, garis kuning pendek di bawah BIB dan penanda tipis pada paragraf race pack. Batch menjadi satu baris informasi. Susunan memakai gambar tunggal yang sama untuk kartu dan sumber unduhan.
+- [x] EventSetting.racePackCollectionFor merangkum format tanggal/tempat dua baris atau format bawaan tiga baris dengan pengantar panitia menjadi Race pack collection akan dilaksanakan pada tanggal … di …. Nama bulan Indonesia dan rentang tanggal didukung. Teks khusus dengan format lain, termasuk jam atau instruksi, ditampilkan utuh. Sumber Informasi Acara sesuai jalur dan data tersimpan tetap menjadi acuan.
+- [x] Terapkan ringkasan pada tiket langsung, Cek Tiket utama/pendamping dan PNG. Paragraf pengambilan menggantikan judul dan pengantar berulang pada kartu. Perbarui regresi untuk kedua jalur, rentang tanggal, informasi khusus, nilai kosong dan decode QR gambar normal/panjang.
+- [x] Seluruh 152 tes frontend, TypeScript, build produksi, Pint, sintaks PHP dan diff check lulus. Sebanyak 17 tes PostgreSQL terkait lulus dengan 450 assertion pada hakordia_test lokal yang diverifikasi. Inspeksi visual PNG sporty minimalis selesai dan QR berhasil didekode.
+- [ ] Browser/perangkat fisik serta unduhan Canvas di perangkat pengguna belum diuji. Belum commit/push/deploy.
+
+## Kontak panitia dan tombol WhatsApp — 10 November 2026
+
+- [x] Ganti textarea kontak pada Informasi Acara dengan Nama Panitia dan No WhatsApp Panitia. Gunakan komponen Field serta pesan kesalahan dekat isian. Kedua isian opsional bersama, tetapi wajib berpasangan bila kontak diisi.
+- [x] Migration 000022 menambahkan contact_whatsapp nullable tanpa mengubah contact atau data lain. Pertahankan kontak lama sebagai nama/teks yang tampil, tanpa menebak nomor dari teks historis. Nomor WhatsApp baru perlu dilengkapi admin.
+- [x] Normalisasi nomor lokal 08… menjadi 62…, hapus awalan + serta pemisah umum, dan validasi 9–15 digit di server. Format tautan WhatsApp resmi diperiksa melalui Help Center. Landing memakai nama dan tombol chat yang dapat membungkus pada mobile, target tab baru dan label aksesibel.
+- [x] TypeScript, 153 tes frontend dan build produksi lulus. Sebanyak 16 tes PostgreSQL terkait lulus dengan 382 assertion pada hakordia_test lokal yang diverifikasi. Cakupan meliputi normalisasi, pasangan nama/nomor, input tidak valid, pengosongan, landing, audit dan migrasi yang mempertahankan kontak lama. Pint lulus.
+- [ ] Jalankan migration 000022 pada database aplikasi saat menerapkan perubahan. Database aplikasi dan production belum dimigrasikan pada pemeriksaan ini. Browser desktop/mobile serta membuka chat WhatsApp di perangkat pengguna belum diuji. Belum commit/push/deploy.
+
+## Beberapa kontak panitia dalam accordion — 10 November 2026
+
+- [x] Revisi kontak tunggal menjadi daftar Nama Panitia/No WhatsApp Panitia dalam accordion. Gunakan kembali gaya native details/summary FAQ, nomor urutan, tambah/hapus, buka dan fokus kontak baru, serta buka item saat validasi browser/server gagal. Simpan seluruh daftar melalui Simpan Informasi, maksimal 30 kontak.
+- [x] Migration 000023 menambahkan contacts JSON nullable. Pertahankan migration 000022 serta kolom kontak lama. EventSetting.committeeContacts mengembalikan kontak lama sebagai isian awal hanya selama contacts masih null. Menyimpan daftar kosong tidak memunculkan kembali kontak historis.
+- [x] Normalisasi dan validasi tiap nomor di server, batasi struktur dan jumlah daftar, serta simpan seluruh informasi dalam transaksi dan audit yang sudah tersedia. Landing hanya menerima daftar kontak publik dan menampilkan tombol WhatsApp per kontak.
+- [x] Tiga regresi editor mencakup accordion tertutup, isian wajib, escape nama, keadaan kosong/disabled, pembukaan error, fokus kontak baru, edit dan hapus. Regresi landing mencakup dua nomor tujuan berbeda serta kontak lama tanpa nomor. Seluruh 156 tes frontend, TypeScript dan build produksi lulus.
+- [x] Sebanyak 16 tes PostgreSQL terkait lulus dengan 407 assertion pada hakordia_test lokal yang diverifikasi. Cakupan mencakup beberapa kontak, normalisasi, hapus sebagian/semua, daftar tidak valid tanpa perubahan parsial, FAQ independen, audit, migrasi dan data historis. Pint dan diff check lulus.
+- [ ] Jalankan php artisan migrate pada database aplikasi saat menerapkan perubahan. Database aplikasi/production belum dimigrasikan pada pemeriksaan ini. Browser desktop/mobile serta membuka chat WhatsApp di perangkat pengguna belum diuji. Belum commit/push/deploy.
+
+## Perbaikan penyimpanan kontak lokal — 10 November 2026
+
+- [x] Log PUT /admin/informasi menunjukkan SQLSTATE 42703 karena kolom contacts belum tersedia. Pemeriksaan database lokal mengonfirmasi migration 000022 dan 000023 belum diterapkan.
+- [x] Setelah memverifikasi APP_ENV local, PostgreSQL loopback dan identitas database, terapkan hanya kedua migrasi kontak tersebut pada database development. Kedua kolom baru tersedia. Seluruh nilai pengaturan yang telah tersimpan sebelum migrasi diperiksa dan tetap sama.
+- [x] Uji tulis/baca array kontak pada database aplikasi dalam transaksi yang selalu dibatalkan berhasil. Pengaturan asli setelah rollback sama persis. Tiga regresi CommitteeContactTest lulus dengan 123 assertion pada hakordia_test lokal yang diverifikasi.
+- [ ] Simpan ulang kontak melalui form yang masih terbuka untuk mengirim perubahan yang sebelumnya gagal. Browser belum diuji pada pemeriksaan ini. Production belum dimigrasikan dan belum push/deploy.
+
+## Grup sidebar admin — 10 November 2026
+
+- [x] Kelompokkan sidebar menjadi Pendaftaran, Data Master, Konten Acara, Operasional dan Sistem melalui native accordion. Ringkasan tetap tautan langsung. Pertahankan seluruh tujuan/nama menu dari konfigurasi dan operasional yang sudah tersedia.
+- [x] Grup halaman aktif dibuka otomatis pada navigasi, termasuk detail validasi, detail peserta dan penerima race pack. Tautan aktif tetap ditandai; menu mobile tetap bisa dibuka/ditutup dan menutup saat tautan dipilih. Petugas race pack dan operator booth tetap menerima menu sesuai perannya.
+- [x] Gunakan gaya hijau, ikon, chevron, target minimal 44 px, fokus border hijau, serta reduced motion. Tidak ada dependency, perubahan otorisasi atau migrasi baru.
+- [x] Empat regresi baru memeriksa semua menu tepat sekali, lima grup awal tertutup di Ringkasan, grup aktif/detail, menu mobile dan pembatasan menu per peran. TypeScript, seluruh 160 tes frontend, build produksi dan diff check lulus.
+- [ ] Browser desktop/mobile belum diuji pada perubahan ini. Pengujian backend tidak diulang karena perubahan terbatas sidebar frontend. Belum commit/push/deploy.
+
+## Pengaturan akun dan visibilitas kata sandi — 10 November 2026
+
+- [x] Tambahkan /akun untuk admin/petugas race pack/operator booth aktif. Halaman memuat nama, email, kata sandi baru opsional, konfirmasi dan kata sandi saat ini. Menu admin berada dalam Sistem; menu akun sendiri juga tersedia bagi kedua peran petugas.
+- [x] Pertahankan pengelolaan akun lain/peran/aktivasi melalui Pengguna Petugas. Endpoint akun sendiri hanya memperbarui pengguna login dengan field eksplisit, memerlukan kata sandi saat ini, validasi email unik dan kata sandi baru minimal 12 karakter huruf/angka serta konfirmasi. Penyimpanan transaksi/kunci baris memeriksa ulang akses dan hash terbaru; konflik email setelah validasi menjadi kesalahan isian. Audit account.updated tidak berisi password. Rotasi remember token saat password berubah serta ID sesi setelah simpan.
+- [x] Komponen PasswordInput dipakai login, tambah/edit petugas dan ketiga isian password akun. Tombol mata type button membalik text/password, label aksesibel/aria-pressed, target 44 px, fokus border hijau dan dukungan disabled. Auto-capitalization, koreksi otomatis dan spellcheck dimatikan untuk password. Form akun/login membersihkan password setelah pengiriman; flash input Laravel mengecualikan current_password/password/password_confirmation.
+- [x] Bersihkan cache rute development yang masih menyimpan daftar lama setelah pemeriksaan awal /akun menemukan 404. GET/PUT /akun kini terdaftar pada aplikasi lokal. Tidak mengubah database akun aplikasi pada pemeriksaan ini.
+- [x] Empat regresi frontend baru memeriksa tombol mata, nilai/autocomplete/disabled, form akun, pembersihan kredensial, login serta pemakaian komponen pada admin. Sidebar mencakup menu akun aktif/peran. TypeScript, seluruh 164 tes frontend dan build produksi lulus.
+- [x] Sebanyak 15 tes PostgreSQL terkait lulus dengan 655 assertion pada hakordia_test lokal yang diverifikasi. Enam regresi AccountTest mencakup peran, pembatasan akun sendiri, password terhash/login, remember token, password kedaluwarsa pada snapshot autentikasi, flash input, input invalid, email diklaim setelah validasi, tamu/nonaktif/peran tidak dikenal dan audit. Pint serta diff check lulus.
+- [ ] Browser desktop/mobile dan password manager perangkat pengguna belum diuji. Belum commit/push/deploy.
+
+## Paket pembaruan GitHub dan panduan reset — 10 November 2026
+
+- [x] Periksa seluruh perubahan workspace, termasuk perubahan tampilan pengguna pada Participants, RacePack, Booth dan InvitationDrafts. Paketkan pembaruan kontak, FAQ, tiket/unduhan, preloader, sidebar dan Pengaturan Akun bersama dokumentasi pada branch main.
+- [x] Verifikasi origin mengarah ke Noeron-Labs/Hakordia-Bedas-Run-2026. Sebelum pengiriman, HEAD dan origin/main tidak memiliki divergensi. Periksa 52 file perubahan, pengecualian environment/aset master/build serta pola private key/token GitHub. Tidak ada pola rahasia tersebut terdeteksi. Pemindaian pola ini bukan audit keamanan menyeluruh.
+- [x] TypeScript, seluruh 164 tes frontend, build produksi, Pint dan diff check lulus. Seluruh 258 tes backend lulus dengan 5487 assertion pada PostgreSQL hakordia_test lokal yang diverifikasi, termasuk tes concurrency yang tersedia.
+- [x] Perbarui CHANGELOG dan docs/DEPLOYMENT.md untuk rilis saat ini, migration 000022/000023, redeploy biasa serta reset dummy yang secara eksplisit diminta pengguna. Reset melalui terminal app menghapus akun/data operasional dan mengembalikan default informasi/FAQ. Instruksi mencakup maintenance, penghentian worker/scheduler, pembersihan antrean/cache, pembuatan admin dan pengaktifan kembali layanan. Surat wali yatim dibersihkan hanya setelah umur lebih dari 24 jam.
+- [ ] Verifikasi push remote dan hasil Actions setelah pengiriman. Redeploy/reset production dijalankan pengguna. Browser/perangkat fisik dan build Docker di VPS belum diuji pada paket ini.

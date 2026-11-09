@@ -32,13 +32,13 @@ class FaqTest extends TestCase
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('settings.faqs', $updated));
         $this->assertDatabaseHas('audits', ['action' => 'faqs.updated', 'subject' => '1']);
 
-        $this->put('/admin/informasi', ['reservation_minutes' => 12, 'jersey_sizes' => ['M'], 'contact' => 'Kontak sintetis', 'faqs' => $defaults])
+        $this->put('/admin/informasi', ['reservation_minutes' => 12, 'jersey_sizes' => ['M'], 'contacts' => [['name' => 'Kontak sintetis', 'whatsapp' => '081234567890']], 'faqs' => $defaults])
             ->assertSessionHasNoErrors()->assertRedirect('/admin/informasi');
         $this->assertSame($updated, EventSetting::findOrFail(1)->faqs);
         $this->put('/admin/faq', ['faqs' => []])->assertSessionHasNoErrors()->assertRedirect('/admin/faq');
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('settings.faqs', []));
         $this->get('/admin/faq')->assertInertia(fn (Assert $page) => $page->where('settings.faqs', []));
-        $this->assertSame('Kontak sintetis', EventSetting::findOrFail(1)->contact);
+        $this->assertSame('Kontak sintetis', EventSetting::findOrFail(1)->contacts[0]['name']);
         $this->assertSame(12, EventSetting::findOrFail(1)->reservation_minutes);
     }
 

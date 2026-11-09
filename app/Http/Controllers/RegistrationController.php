@@ -24,7 +24,9 @@ class RegistrationController extends Controller
 {
     public function home(Registration $service)
     {
-        return Inertia::render('Home', ['settings' => EventSetting::findOrFail(1)->only('announcement', 'contact', 'race_pack_info', 'race_pack_invitation_info', 'faqs'), 'options' => $service->options(), 'server_time' => Registration::time()->toIso8601String()]);
+        $settings = EventSetting::findOrFail(1);
+
+        return Inertia::render('Home', ['settings' => [...$settings->only('announcement', 'race_pack_info', 'race_pack_invitation_info', 'faqs'), 'contacts' => $settings->committeeContacts()], 'options' => $service->options(), 'server_time' => Registration::time()->toIso8601String()]);
     }
 
     private function owner(Request $r): string

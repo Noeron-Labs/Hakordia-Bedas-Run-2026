@@ -49,8 +49,8 @@ class SubmissionController extends Controller
             $ticket = Ticket::where('identity_id', $grant['identity'])->first();
             $submission = Submission::where('identity_id', $grant['identity'])->first();
             if ($ticket) {
-                $racePackInfo = EventSetting::findOrFail(1)->racePackInfoFor($ticket);
-                $ticketView = fn (Ticket $member) => ['ticket' => [...$operations->poster($member), 'status' => 'valid'], 'access' => $member->access_token, 'qr_code' => $member->qr_token];
+                $racePackInfo = EventSetting::findOrFail(1)->racePackCollectionFor($ticket);
+                $ticketView = fn (Ticket $member) => ['ticket' => [...$operations->poster($member), 'batch' => $member->batchName(), 'status' => 'valid'], 'access' => $member->access_token, 'qr_code' => $member->qr_token];
                 $result = $ticket->status === 'valid'
                     ? ['status' => 'valid', ...$ticketView($ticket)]
                     : ['status' => 'rejected', 'reason' => 'Tiket ini tidak berlaku. Hubungi panitia.'];

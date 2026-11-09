@@ -1,9 +1,20 @@
 /* Beranda mengalir dengan scroll native, mengikuti key visual resmi. */
 html:has(.landing-story) {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
 }
 body:has(.landing-story) {
     background: var(--cream);
+}
+.landing-story[data-images="on"] img[loading="lazy"] {
+    opacity: 0;
+    transition: opacity 240ms ease-out;
+}
+.landing-story[data-images="on"] img[loading="lazy"][data-loaded] {
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .landing-story[data-images="on"] img[loading="lazy"] { transition: none; }
 }
 /* Ruang header tetap; perubahan saat scroll hanya mengubah permukaan dan transform. */
 .landing-header-marker {
@@ -592,6 +603,8 @@ body:has(.landing-story) #utama { scroll-margin-top: var(--site-header-height); 
 .story-route-image-link {
     display: block;
     cursor: zoom-in;
+    aspect-ratio: 6188 / 3375;
+    background: linear-gradient(145deg, #e4edcf, #f5f4e3);
 }
 .story-route-image-link:focus-visible {
     outline: 2px solid var(--green);
@@ -1146,6 +1159,19 @@ body:has(.landing-story) #utama { scroll-margin-top: var(--site-header-height); 
     margin-top: 8px;
     white-space: pre-line;
     overflow-wrap: anywhere;
+}
+.story-contact-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 12px;
+}
+.story-contact-row > span {
+    min-width: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    font-weight: 600;
 }
 .story-announcement {
     border-top: 1px solid var(--line);

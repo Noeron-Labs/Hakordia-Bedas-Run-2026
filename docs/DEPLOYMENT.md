@@ -10,6 +10,50 @@ Untuk `php artisan serve` pada host lokal, gunakan `docker compose -f compose.de
 
 Domain production yang dipilih pengguna: `https://hakordiabedasrun.bandungkab.go.id`, dengan Coolify di `https://admin.noeronlabs.cloud` dan repository private Noeron-Labs/Hakordia-Bedas-Run-2026. Deployment dilakukan pengguna; agen hanya memeriksa konfigurasi dan HTTP publik. Browser/kamera membutuhkan HTTPS. Pengaturan awal FPM 12 worker dan memori PHP 256 MB perlu dituning berdasarkan VPS aktual dan hasil load test; jangan menganggap angka ini sebagai kapasitas terukur.
 
+### Redeploy dan pengosongan data dummy — 10 November 2026
+
+Perubahan kontak membawa migration 000022 dan 000023. Pengaturan Akun juga membawa route /akun. Pilih source main terbaru pada resource aplikasi yang sama dan Redeploy setelah pemeriksaan GitHub Actions lulus. Pantau commit yang dipakai pada Deployment Logs. App, web, worker dan scheduler harus memakai source/rilis yang sama. Panduan tindakan tersedia di [dokumentasi deployment Coolify](https://coolify.io/docs/applications/deployments/overview) dan [terminal aplikasi](https://coolify.io/docs/applications/operations/overview).
+
+#### Pembaruan dengan data dipertahankan
+
+Setelah redeploy, buka Terminal resource dan pilih container app. Jalankan perintah berikut, kemudian refresh browser.
+
+```bash
+php artisan migrate --force
+php artisan optimize:clear
+```
+
+#### Reset database dummy sesuai permintaan pengguna
+
+Reset menghapus seluruh tabel, termasuk semua akun, instansi, batch, alokasi/kuota, peserta, pengajuan, tiket/BIB, pengambilan race pack, sesi, audit dan kontak. Informasi Acara/FAQ kembali ke default instalasi. Jika ada pengaturan yang ingin dipakai kembali, salin atau ekspor lebih dahulu. Backup PostgreSQL diperlukan bila data masih perlu dipulihkan. APP_KEY, NIK_HMAC_KEY dan environment tidak perlu dibuat ulang.
+
+1. Selesaikan redeploy main terbaru. Buka Terminal aplikasi dan pilih app, masuk ke /var/www/html, lalu jalankan php artisan down. Selama proses berikut jangan menerima pendaftaran/scan.
+2. Buka Terminal server localhost di Coolify. Tampilkan nama container, lalu hentikan hanya worker dan scheduler milik resource HAKORDIA. Ganti NAMA_WORKER dan NAMA_SCHEDULER dengan nama lengkap dari daftar. Catat keduanya untuk dinyalakan kembali.
+
+   ```bash
+   docker ps --format 'table {{.Names}}\t{{.Image}}'
+   docker stop NAMA_WORKER NAMA_SCHEDULER
+   ```
+
+3. Kembali ke Terminal aplikasi app dan jalankan satu per satu. database:reset meminta konfirmasi dan menjalankan seluruh migration ulang, sehingga tidak perlu menjalankan migrate terlebih dahulu untuk alur reset ini.
+
+   ```bash
+   php artisan database:reset
+   php artisan queue:clear redis --queue=default --force
+   php artisan optimize:clear
+   php artisan app:prune-guardian-consents
+   php artisan create:admin
+   ```
+
+   Periksa nama database/environment pada konfirmasi reset, lalu jawab yes hanya untuk database resource acara yang ingin dikosongkan. Hentikan langkah berikut jika ada perintah gagal. create:admin meminta nama, email dan password tersembunyi minimal 12 karakter huruf/angka. Akun lama termasuk admin terhapus. Seluruh kuota, batch, instansi, booth dan kontak perlu disiapkan lagi melalui admin.
+
+4. Masih di app, jalankan php artisan up. Kembali ke Terminal server dan jalankan docker start NAMA_WORKER NAMA_SCHEDULER dengan nama yang sama. Tunggu layanan sehat, lalu login menggunakan admin baru.
+5. Periksa daftar peserta kosong dan pengaturan awal. Buat ulang batch/kuota, instansi, petugas, booth serta kontak sebelum membuka pendaftaran.
+
+Reset database tidak menghapus aset publik, environment, backup atau volume upload privat. app:prune-guardian-consents membersihkan hanya surat wali tanpa pengajuan yang sudah lebih dari 24 jam. Berkas lebih baru dibersihkan scheduler setelah memenuhi umur tersebut. Dokumen yang masih terikat pengajuan tidak dibersihkan melalui mekanisme ini. Jangan membagikan APP_KEY, password database atau kredensial admin dalam log/screenshot.
+
+Langkah ini merupakan panduan untuk dijalankan pengguna di Coolify. Agen tidak menjalankan reset atau deployment production.
+
 ### Upgrade source 9 November 2026
 
 Revisi ini membawa dashboard race pack, pembatalan Umum dan tiga migration: **000019** menyelaraskan expiry Undangan ke penutupan batch, **000020** mengganti nama kategori, **000021** menerapkan default informasi/FAQ hanya pada baseline yang belum diedit. Setelah backup dan deploy source/bundle yang sama ke semua layanan, jalankan `php artisan migrate --force` di terminal **app** sebelum membuka akses operasional rilis baru. Jangan menjalankan `database:reset`; pertahankan APP_KEY, NIK_HMAC_KEY serta seluruh volume. Perubahan domain/environment mengikuti langkah di bawah, bukan dilakukan otomatis oleh Git push.

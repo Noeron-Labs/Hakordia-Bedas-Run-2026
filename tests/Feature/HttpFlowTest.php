@@ -106,7 +106,7 @@ class HttpFlowTest extends TestCase
     {
         $u = $this->admin();
         $this->actingAs($u);
-        $this->put('/admin/informasi', ['reservation_minutes' => 10, 'announcement' => 'Informasi uji', 'contact' => 'Kontak belum diumumkan', 'race_pack_info' => 'Belum diumumkan', 'jersey_sizes' => ['M']])->assertSessionHasNoErrors()->assertRedirect('/admin/informasi');
+        $this->put('/admin/informasi', ['reservation_minutes' => 10, 'announcement' => 'Informasi uji', 'contacts' => [['name' => 'Panitia sintetis', 'whatsapp' => '081234567890']], 'race_pack_info' => 'Belum diumumkan', 'jersey_sizes' => ['M']])->assertSessionHasNoErrors()->assertRedirect('/admin/informasi');
         $this->put('/admin/faq', ['faqs' => [['question' => 'Pertanyaan uji?', 'answer' => 'Jawaban uji']]])->assertSessionHasNoErrors()->assertRedirect('/admin/faq');
         $this->post('/admin/data/institutions', ['name' => 'Umum/Perorangan (uji)', 'prefix' => '00', 'active' => true])->assertSessionHasNoErrors()->assertRedirect('/admin/instansi');
         $this->post('/admin/data/batches', ['name' => 'Batch uji', 'lane' => 'public', 'status' => 'draft', 'opens_at' => '2026-12-01T08:00', 'closes_at' => '2026-12-01T09:00'])->assertSessionHasNoErrors()->assertRedirect('/admin/batch');

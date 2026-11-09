@@ -30,7 +30,12 @@ const empty = {
     institution_name: "",
     number: "",
 };
-export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
+export default function InvitationDrafts({
+    drafts,
+    batches,
+    policy,
+    prefix,
+}: {
     drafts: InvitationDraft[];
     batches: { id: number; name: string }[];
     policy: NamePolicy;
@@ -57,7 +62,9 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                     Object.entries(result.data).map(([k, v]) => [k, v ?? ""]),
                 ),
                 batch_id: String(draft.batch_id),
-                institution_id: String(result.data.institution_id || draft.institution_id || ""),
+                institution_id: String(
+                    result.data.institution_id || draft.institution_id || "",
+                ),
                 number: result.number ? String(result.number) : "",
             });
             setEditing(draft.id);
@@ -96,7 +103,6 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
     };
     return (
         <>
-            <Notice>Admin menyiapkan batch, nama, instansi, dan nomor BIB. Data pribadi diisi peserta melalui tautan. Draf belum mengambil kuota atau menerbitkan tiket. Nomor khusus dilindungi pada seri Undangan dan disabilitas/pendamping sampai data peserta menentukan prefix akhirnya.</Notice>
             {message && <Notice>{message}</Notice>}
             {!editing && errors.registration && (
                 <Notice error>{errors.registration}</Notice>
@@ -144,7 +150,8 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                                         <small>{d.institution_name}</small>
                                     </td>
                                     <td>
-                                        {d.bib || "Otomatis saat pendaftaran dikirim"}
+                                        {d.bib ||
+                                            "Otomatis saat pendaftaran dikirim"}
                                     </td>
                                     <td>
                                         {d.issued
@@ -152,34 +159,45 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                                             : d.rejected
                                               ? "Ditolak"
                                               : d.pending
-                                              ? "Menunggu validasi"
-                                              : d.held
-                                              ? "Reservasi aktif"
-                                              : !d.active
-                                                ? "Dibatalkan"
-                                                : d.expired || Date.parse(d.expires_at) <= Date.now()
-                                                  ? "Batch berakhir / ditutup"
-                                                  : "Menunggu konfirmasi"}
+                                                ? "Menunggu validasi"
+                                                : d.held
+                                                  ? "Reservasi aktif"
+                                                  : !d.active
+                                                    ? "Dibatalkan"
+                                                    : d.expired ||
+                                                        Date.parse(
+                                                            d.expires_at,
+                                                        ) <= Date.now()
+                                                      ? "Batch berakhir / ditutup"
+                                                      : "Menunggu konfirmasi"}
                                     </td>
                                     <td>{wib(d.expires_at)}</td>
                                     <td>
                                         <div className="row-actions">
-                                            {!d.issued && !d.held && !d.pending && !d.rejected && (
-                                                <button
-                                                    disabled={busy}
-                                                    onClick={() => load(d)}
-                                                >
-                                                    Ubah
-                                                </button>
-                                            )}
-                                            {d.active && !d.issued && !d.held && !d.pending && (
-                                                <button
-                                                    disabled={busy}
-                                                    onClick={() => copy(d.id)}
-                                                >
-                                                    Salin Tautan
-                                                </button>
-                                            )}
+                                            {!d.issued &&
+                                                !d.held &&
+                                                !d.pending &&
+                                                !d.rejected && (
+                                                    <button
+                                                        disabled={busy}
+                                                        onClick={() => load(d)}
+                                                    >
+                                                        Ubah
+                                                    </button>
+                                                )}
+                                            {d.active &&
+                                                !d.issued &&
+                                                !d.held &&
+                                                !d.pending && (
+                                                    <button
+                                                        disabled={busy}
+                                                        onClick={() =>
+                                                            copy(d.id)
+                                                        }
+                                                    >
+                                                        Salin Tautan
+                                                    </button>
+                                                )}
                                             {d.active &&
                                                 !d.issued &&
                                                 !d.held && (
@@ -254,10 +272,7 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                                     value={f.data.batch_id}
                                     required
                                     onChange={(e) =>
-                                        f.setData(
-                                            "batch_id",
-                                            e.target.value,
-                                        )
+                                        f.setData("batch_id", e.target.value)
                                     }
                                 >
                                     <option value="">
@@ -287,9 +302,31 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                                 }
                             />
                             <div className="form-grid">
-                                {f.data.institution_name && !f.data.institution_id && <small>Instansi lama: {f.data.institution_name}. Pilih dari master untuk menggantinya.</small>}
-                                <InstitutionField value={f.data.institution_id} name={f.data.institution_name} error={f.errors.institution_id} required={!f.data.institution_name || !!f.data.institution_id}
-                                    onChange={option => f.setData(data => ({ ...data, institution_id: option?.id || '', institution_name: option?.name || '' }))}/>
+                                {f.data.institution_name &&
+                                    !f.data.institution_id && (
+                                        <small>
+                                            Instansi lama:{" "}
+                                            {f.data.institution_name}. Pilih
+                                            dari master untuk menggantinya.
+                                        </small>
+                                    )}
+                                <InstitutionField
+                                    value={f.data.institution_id}
+                                    name={f.data.institution_name}
+                                    error={f.errors.institution_id}
+                                    required={
+                                        !f.data.institution_name ||
+                                        !!f.data.institution_id
+                                    }
+                                    onChange={(option) =>
+                                        f.setData((data) => ({
+                                            ...data,
+                                            institution_id: option?.id || "",
+                                            institution_name:
+                                                option?.name || "",
+                                        }))
+                                    }
+                                />
                                 <Field
                                     label="Nomor urut BIB khusus (opsional)"
                                     error={f.errors.number}
@@ -310,7 +347,10 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                                     />
                                 </Field>
                             </div>
-                            <p className="muted">Kategori dipilih peserta. Tautan berlaku sampai batch ditutup.</p>
+                            <p className="muted">
+                                Kategori dipilih peserta. Tautan berlaku sampai
+                                batch ditutup.
+                            </p>
                             <button className="button" disabled={f.processing}>
                                 {f.processing
                                     ? "Menyimpan…"

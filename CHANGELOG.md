@@ -2,6 +2,17 @@
 
 ## Belum dirilis
 
+### Pembaruan 10 November 2026
+
+- Tambahkan Pengaturan Akun untuk admin/petugas, konfirmasi password saat ini, validasi email/password, audit dan tombol mata pada seluruh form password.
+- Ringkas sidebar admin dengan lima grup accordion dan pembukaan grup halaman aktif.
+- Kelola beberapa kontak panitia dalam accordion Informasi Acara, dengan tombol WhatsApp per kontak di landing. Migration 000022 dan 000023 mempertahankan data kontak lama.
+- Ubah form FAQ admin menjadi accordion dan rapikan bullet Pernyataan Peserta.
+- Tambahkan preloader awal landing dengan batas waktu, penanganan kegagalan aset dan reduced motion.
+- Perbarui kartu tiket sporty minimalis dengan batch dan ringkasan jadwal pengambilan sesuai jalur. Unduhan PNG memakai piksel gambar yang sudah tampil, dengan penanganan kegagalan dan pemeriksaan QR.
+- Sertakan perubahan tampilan peserta/ekspor, scan race pack, booth dan draf undangan yang sudah ada di workspace.
+
+
 - Perluas pembatalan tiket valid ke peserta Umum melalui Detail Peserta admin. Aturan alasan, konfirmasi, larangan setelah pengambilan race pack, pengembalian kuota, audit dan perlindungan BIB tetap sama dengan Undangan.
 
 - Jadikan Informasi Acara dan 10 FAQ panitia saat ini sebagai default instalasi/reset baru, termasuk durasi Umum 3 menit dan ukuran XS–5XL. Pengaturan khusus database yang sudah berjalan tetap dipertahankan.

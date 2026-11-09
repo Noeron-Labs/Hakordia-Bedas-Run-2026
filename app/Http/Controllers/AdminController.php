@@ -60,7 +60,7 @@ class AdminController extends Controller
             'section' => $section, 'page_title' => $pages[$section]['label'],
             'bib_series' => DB::table('bib_series')->get()->map(fn ($s) => [...(array) $s, 'locked' => DB::table('bib_numbers')->where('lane', $s->lane)->exists() || Reservation::where('bib_lane', $s->lane)->exists()]),
             'drafts' => $section === 'drafts' ? Invitation::whereNotNull('draft_data')->orderByDesc('id')->get()->map(fn ($d) => [...$d->only('id', 'name', 'batch_id', 'allocation_id', 'institution_id', 'institution_name', 'active', 'expires_at'), 'expired' => $d->expires_at <= $now || $batchStatuses->get($d->batch_id) === 'closed', 'bib' => DB::table('bib_numbers')->where('invitation_id', $d->id)->value('bib'), 'used' => Reservation::where('invitation_id', $d->id)->exists(), 'rejected' => Reservation::where('invitation_id', $d->id)->where('status', 'rejected')->exists(), ...$d->counts($now)]) : [],
-            'settings' => $settings, 'institutions' => ($section === 'institutions' ? Institution::whereNotNull('prefix')->orderBy('name')->get() : ($section === 'invites' ? Institution::whereIn('id', Invitation::whereNotNull('institution_id')->select('institution_id'))->get(['id', 'name']) : collect()))->map(fn ($i) => [...$i->toArray(), 'held' => Reservation::where('institution_id', $i->id)->where('status', 'held')->where('expires_at', '>', $now)->count()]),
+            'settings' => [...$settings->toArray(), 'contacts' => $settings->committeeContacts()], 'institutions' => ($section === 'institutions' ? Institution::whereNotNull('prefix')->orderBy('name')->get() : ($section === 'invites' ? Institution::whereIn('id', Invitation::whereNotNull('institution_id')->select('institution_id'))->get(['id', 'name']) : collect()))->map(fn ($i) => [...$i->toArray(), 'held' => Reservation::where('institution_id', $i->id)->where('status', 'held')->where('expires_at', '>', $now)->count()]),
             'activities' => Activity::all(), 'participant_types' => ParticipantType::all(), 'batches' => $batches,
             'allocations' => $allocations,
             'users' => $section === 'users' ? User::orderBy('name')->get(['id', 'name', 'email', 'role', 'active']) : [],
@@ -82,7 +82,37 @@ class AdminController extends Controller
 
     public function settings(Request $r, Registration $service)
     {
-        $data = $r->validate(['reservation_minutes' => 'required|integer|min:1|max:60', 'announcement' => 'nullable|string|max:3000', 'contact' => 'nullable|string|max:1000', 'race_pack_info' => 'nullable|string|max:3000', 'race_pack_invitation_info' => 'nullable|string|max:3000', 'jersey_sizes' => 'required|array|max:30', 'jersey_sizes.*' => 'required|string|max:24|distinct']);
+        if (is_array($r->input('contacts'))) {
+            $r->merge(['contacts' => array_map(function ($contact) {
+                if (! is_array($contact) || ! is_string($contact['whatsapp'] ?? null)) {
+                    return $contact;
+                }
+                $phone = preg_replace('/[\s().-]+/', '', $contact['whatsapp']);
+                $phone = preg_replace('/^\+/', '', $phone);
+                if (str_starts_with($phone, '0')) {
+                    $phone = '62'.substr($phone, 1);
+                }
+                $contact['whatsapp'] = $phone;
+
+                return $contact;
+            }, $r->input('contacts'))]);
+        }
+        $data = $r->validate([
+            'reservation_minutes' => 'required|integer|min:1|max:60',
+            'announcement' => 'nullable|string|max:3000',
+            'contacts' => 'sometimes|array|list|max:30',
+            'contacts.*' => 'required|array:name,whatsapp',
+            'contacts.*.name' => 'required|string|max:1000',
+            'contacts.*.whatsapp' => ['required', 'string', 'regex:/^[1-9][0-9]{8,14}$/'],
+            'race_pack_info' => 'nullable|string|max:3000',
+            'race_pack_invitation_info' => 'nullable|string|max:3000',
+            'jersey_sizes' => 'required|array|max:30',
+            'jersey_sizes.*' => 'required|string|max:24|distinct',
+        ], [
+            'contacts.*.name.required' => 'Isi nama panitia.',
+            'contacts.*.whatsapp.required' => 'Isi nomor WhatsApp panitia.',
+            'contacts.*.whatsapp.regex' => 'Gunakan nomor WhatsApp 9–15 digit, misalnya 08… atau +62….',
+        ]);
         $service->locked(function ($settings) use ($data, $r) {
             $settings->update($data);
             $this->audit($r, 'settings.updated', '1');

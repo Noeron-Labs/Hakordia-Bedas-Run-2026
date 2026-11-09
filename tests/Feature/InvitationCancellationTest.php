@@ -98,6 +98,7 @@ class InvitationCancellationTest extends TestCase
             $this->postJson('/petugas/race-pack/konfirmasi', ['token' => $member->qr_token, 'confirmed' => true])->assertUnprocessable();
             $this->postJson('/petugas/booth/'.$booth->id.'/antrean', ['token' => $member->qr_token, 'request_key' => (string) Str::uuid()])->assertUnprocessable();
             $this->get('/tiket/'.$member->access_token.'/qr')->assertNotFound();
+            $this->get('/tiket/'.$member->access_token.'/gambar')->assertNotFound();
             $this->get('/tiket/'.$member->access_token.'/unduh')->assertNotFound();
             $this->get('/tiket/'.$member->access_token)->assertInertia(fn (Assert $p) => $p->where('ticket.status', 'cancelled')->where('qr_code', null));
         }
@@ -167,6 +168,7 @@ class InvitationCancellationTest extends TestCase
         $this->postJson('/petugas/race-pack/scan', ['token' => $ticket->qr_token])->assertUnprocessable();
         $this->postJson('/petugas/race-pack/konfirmasi', ['token' => $ticket->qr_token, 'confirmed' => true])->assertUnprocessable();
         $this->get('/tiket/'.$ticket->access_token.'/qr')->assertNotFound();
+        $this->get('/tiket/'.$ticket->access_token.'/gambar')->assertNotFound();
         $this->get('/tiket/'.$ticket->access_token.'/unduh')->assertNotFound();
         $replacement = $service->reserve($this->input($institution, $allocation, 2), 'replacement');
         $this->assertSame(0, $service->counts($allocation)['available']);

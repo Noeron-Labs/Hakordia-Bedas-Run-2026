@@ -13,6 +13,7 @@ import {
     Flag,
     ShoppingBag,
     ZoomIn,
+    MessageCircle,
 } from "lucide-react";
 import {
     RegistrationCountdown,
@@ -23,10 +24,11 @@ import { eventRoutes } from "../lib/eventRoutes";
 import HeroVideo from "../Components/HeroVideo";
 import "../../css/landing.css";
 import { watchStory } from "../lib/storyMotion";
+import { prepareLanding } from "../lib/landingLoad";
 
 type Settings = {
     announcement?: string;
-    contact?: string;
+    contacts?: { name: string; whatsapp: string | null }[];
     race_pack_info?: string;
     race_pack_invitation_info?: string;
     faqs: { question: string; answer: string }[];
@@ -68,7 +70,14 @@ export default function Home({
     const [jersey, setJersey] = useState<"5k" | "2k">("5k");
     const [route, setRoute] = useState<keyof typeof eventRoutes>("5k");
     const selectedRoute = eventRoutes[route];
-    useEffect(() => watchStory(story.current), []);
+    useEffect(() => {
+        const stopMotion = watchStory(story.current);
+        const stopLoading = prepareLanding(story.current);
+        return () => {
+            stopLoading();
+            stopMotion();
+        };
+    }, []);
 
     return (
         <PublicLayout title="Kegiatan & Race Kit" landing>
@@ -532,6 +541,7 @@ export default function Home({
                             aria-label={`Perbesar gambar rute ${selectedRoute.label} (tab baru)`}
                         >
                             <img
+                                key={route}
                                 src={selectedRoute.preview}
                                 srcSet={selectedRoute.srcSet}
                                 sizes="(max-width: 700px) calc(100vw - 34px), (max-width: 1454px) calc(88vw - 2px), 1278px"
@@ -782,10 +792,30 @@ export default function Home({
                             </h2>
                             <div className="story-contact">
                                 <strong>Hubungi panitia</strong>
-                                <p>
-                                    {settings.contact ||
-                                        "Kontak resmi akan diumumkan."}
-                                </p>
+                                {settings.contacts?.length ? (
+                                    settings.contacts.map((contact, index) => (
+                                        <div className="story-contact-row" key={index}>
+                                            <span>{contact.name}</span>
+                                            {contact.whatsapp && (
+                                                <a
+                                                    className="button button-small button-outline"
+                                                    href={`https://wa.me/${contact.whatsapp}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label={`Hubungi ${contact.name} melalui WhatsApp`}
+                                                >
+                                                    <MessageCircle
+                                                        size={17}
+                                                        aria-hidden="true"
+                                                    />
+                                                    WhatsApp
+                                                </a>
+                                            )}
+                                        </div>
+                                    ))
+                                ) : (
+                                    <p>Kontak resmi akan diumumkan.</p>
+                                )}
                             </div>
                         </div>
                         <div className="faq-list">

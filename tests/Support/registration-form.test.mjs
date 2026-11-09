@@ -138,46 +138,57 @@ const loadPage = async name => {
     return import(dataUrl(compiled));
 };
 // Use the real ticket markup in lookup results, including its QR/download gates.
+stubs['../lib/downloadTicketImage'] = dataUrl(ts.transpileModule(await readFile(new URL('../../resources/js/lib/downloadTicketImage.ts', import.meta.url), 'utf8'), {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
 const ticketSource = await readFile(new URL('../../resources/js/Pages/Ticket.tsx', import.meta.url), 'utf8');
 stubs['./Ticket'] = dataUrl(ts.transpileModule(ticketSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext } }).outputText
     .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(stubs[name] || pathToFileURL(require.resolve(name)).href)}`));
 const {default: CheckTicket} = await loadPage('CheckTicket');
+const {TicketContent} = await import(stubs['./Ticket']);
 const {default: Submission} = await loadPage('Submission');
 const {default: ReviewSubmissions} = await loadPage('ReviewSubmissions');
-const check = result => renderToStaticMarkup(createElement(CheckTicket, {result, local_bypass: true}));
+const check = (result, race_pack_info) => renderToStaticMarkup(createElement(CheckTicket, {result, race_pack_info, local_bypass: true}));
+test('kartu tiket memuat batch dan informasi race pack dalam kartu serta mempertahankan QR terpisah dari dekorasi', () => {
+    const html = renderToStaticMarkup(createElement(TicketContent, {ticket: {name:'Peserta Sintetis',bib:'M5 50001',activity:'Fun Run 5K',batch:'Batch 3 Sintetis',status:'valid'},access:'synthetic-access',race_pack_info:'10 Desember 2026\nLokasi <sintetis>'}));
+    const card = html.match(/<article class="digital-ticket">([\s\S]*?)<\/article>/)[1];
+    for(const text of ['Batch pendaftaran','Batch 3 Sintetis','Pengambilan race pack','10 Desember 2026','Lokasi &lt;sintetis&gt;','Hari acara']) assert.ok(card.includes(text),text);
+    assert.match(card,/src="\/tiket\/synthetic-access\/gambar"/);
+    assert.doesNotMatch(card,/<script>/);
+    assert.match(html,/<button[^>]*disabled=""[^>]*>[\s\S]*Unduh Tiket PNG/);
+});
 test('cek tiket hanya meminta NIK dan tidak memperlihatkan QR untuk pengajuan pending/ditolak', () => {
     for (const result of [{status: 'pending'}, {status: 'rejected', reason: 'Persyaratan tidak terpenuhi.'}]) {
         const html = check(result);
         assert.match(html, /NIK \(16 digit\)/);
         assert.match(html, /pattern="\[0-9\]\{16\}"/);
-        assert.doesNotMatch(html, /Kode akses|Perbaiki Data|ticket-qr|Unduh Tiket PNG/);
+        assert.doesNotMatch(html, /Kode akses|Perbaiki Data|digital-ticket-image|ticket-qr|Unduh Tiket PNG/);
         assert.match(html, result.status === 'pending' ? /Menunggu validasi admin/ : /Persyaratan tidak terpenuhi/);
     }
     const html = check({status: 'valid', access: 'synthetic-token', ticket: {name: 'Peserta Sintetis', bib: 'M5 520001', activity: 'Fun Run 5K', status: 'valid'}});
     assert.match(html, /Valid · Data sudah disetujui admin/);
     assert.match(html, /M5 520001/);
-    assert.match(html, /src="\/tiket\/synthetic-token\/qr"/);
+    assert.match(html, /src="\/tiket\/synthetic-token\/gambar"/);
     assert.match(html, /Unduh Tiket PNG/);
 });
 test('bukti pengajuan tanpa tiket mengarahkan peserta ke halaman Cek Tiket', () => {
     const html = renderToStaticMarkup(createElement(Submission, {submission: {id: 'synthetic', status: 'pending', created_at: '2026-11-04', rejection_reason: null}, ticket_url: null}));
     assert.match(html, /Pendaftaran berhasil dikirim/);
     assert.match(html, /Cek Tiket dengan NIK/);
-    assert.doesNotMatch(html, /ticket-qr|Lihat Tiket|Unduh Tiket/);
+    assert.doesNotMatch(html, /digital-ticket-image|ticket-qr|Lihat Tiket|Unduh Tiket/);
 });
 test('cek tiket paket menampilkan dua kartu, QR dan unduhan terpisah hanya saat Valid', () => {
-    const primary = {access: 'synthetic-main', ticket: {name: 'Peserta Utama Sintetis', bib: 'M2 530001', activity: 'Inclusive Walk 2K', status: 'valid'}};
+    const primary = {access: 'synthetic-main', ticket: {name: 'Peserta Utama Sintetis', bib: 'M2 530001', activity: 'Inclusive Walk 2K', batch:'Batch Undangan Sintetis', status: 'valid'}};
     const companion = {access: 'synthetic-companion', ticket: {...primary.ticket, name: 'Pendamping Sintetis', bib: 'F2 530002'}};
-    const html = check({status: 'valid', ...primary, companion});
+    const html = check({status: 'valid', ...primary, companion}, 'Lokasi pengambilan Undangan sintetis');
+    assert.equal((html.match(/Batch Undangan Sintetis/g)||[]).length,2);
+    assert.equal((html.match(/Lokasi pengambilan Undangan sintetis/g)||[]).length,2);
     for (const text of ['Tiket Peserta Utama', 'Tiket Pendamping', primary.ticket.name, companion.ticket.name, 'M2 530001', 'F2 530002']) assert.ok(html.includes(text), text);
     for (const access of [primary.access, companion.access]) {
-        assert.ok(html.includes(`src="/tiket/${access}/qr"`));
-        assert.ok(html.includes(`href="/tiket/${access}/unduh"`));
+        assert.ok(html.includes(`src="/tiket/${access}/gambar"`));
     }
     assert.equal((html.match(/class="digital-ticket"/g) || []).length, 2);
     assert.equal((html.match(/<h1/g) || []).length, 1);
     assert.doesNotMatch(html, /is_disabled|disabilitas/);
-    for (const status of ['pending', 'rejected']) assert.doesNotMatch(check({status, ...primary, companion}), /ticket-qr|Unduh Tiket PNG|Pendamping Sintetis/);
+    for (const status of ['pending', 'rejected']) assert.doesNotMatch(check({status, ...primary, companion}), /digital-ticket-image|ticket-qr|Unduh Tiket PNG|Pendamping Sintetis/);
     assert.equal((check({status: 'valid', ...primary}).match(/class="digital-ticket"/g) || []).length, 1);
 });
 test('menu validasi memuat hasil final dan filter kedua jalur', () => {

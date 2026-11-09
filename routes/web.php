@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BibController;
@@ -28,10 +29,13 @@ Route::post('/reservasi/{id}/konfirmasi', [RegistrationController::class, 'confi
 Route::delete('/reservasi/{id}', [RegistrationController::class, 'cancel'])->middleware('throttle:60,1');
 Route::get('/tiket/{access}', [TicketController::class, 'show'])->middleware('throttle:120,1');
 Route::get('/tiket/{access}/qr', [TicketController::class, 'qr'])->middleware('throttle:120,1');
+Route::get('/tiket/{access}/gambar', [TicketController::class, 'image'])->middleware('throttle:60,1');
 Route::get('/tiket/{access}/unduh', [TicketController::class, 'download'])->middleware('throttle:60,1');
 Route::get('/masuk', [AuthController::class, 'form'])->name('login')->middleware('guest');
 Route::post('/masuk', [AuthController::class, 'login'])->middleware(['guest', 'throttle:login']);
 Route::post('/keluar', [AuthController::class, 'logout'])->middleware('auth');
+Route::get('/akun', [AccountController::class, 'show'])->middleware(['auth', 'staff:admin,race_pack,booth']);
+Route::put('/akun', [AccountController::class, 'update'])->middleware(['auth', 'staff:admin,race_pack,booth', 'throttle:10,1']);
 Route::get('/panel', [AdminController::class, 'panel'])->middleware(['auth', 'staff:admin,race_pack,booth']);
 foreach (config('admin.pages') as $section => $page) {
     if (! in_array($section, ['summary', 'reviews', 'institution_directory'])) {

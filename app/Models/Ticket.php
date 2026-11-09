@@ -20,6 +20,11 @@ class Ticket extends Model
         return $this->bib_code ? $this->bib_code.' '.$this->bib : $this->bib;
     }
 
+    public function batchName(): string
+    {
+        return Batch::findOrFail(Allocation::findOrFail($this->allocation_id)->batch_id)->name;
+    }
+
     public function package(): Builder
     {
         $reservation = Reservation::findOrFail($this->reservation_id);

@@ -16,6 +16,7 @@ const stubs = {
     '../Components/UI': dataUrl(`import {createElement as h} from ${JSON.stringify(react)}; export const PublicLayout=({children})=>h('main',null,children); export const ArrowUpRight=()=>null, ArrowRight=()=>null;`),
     '../Components/Registration': dataUrl(`import {createElement as h} from ${JSON.stringify(react)}; export const RegistrationCountdown=()=>h('section',{id:'pendaftaran'},h('h2',null,'Status pendaftaran')); export const RegistrationLink=({children,className})=>h('a',{href:'/daftar',className},children);`),
     '../lib/storyMotion': dataUrl(transpile(await readFile(new URL('../../resources/js/lib/storyMotion.ts', import.meta.url), 'utf8'))),
+    '../lib/landingLoad': dataUrl(transpile(await readFile(new URL('../../resources/js/lib/landingLoad.ts', import.meta.url), 'utf8'))),
     '../lib/eventRoutes': dataUrl(transpile(await readFile(new URL('../../resources/js/lib/eventRoutes.ts', import.meta.url), 'utf8'))),
 };
 const heroSource = await readFile(new URL('../../resources/js/Components/HeroVideo.tsx', import.meta.url), 'utf8');
@@ -61,12 +62,25 @@ test('hero menyediakan video dekoratif lokal dan poster tanpa iframe Drive atau 
 });
 
 test('FAQ tetap berasal dari pengaturan, aman sebagai teks dan dapat kosong', () => {
-    const html = render({ contact: 'Kontak sintetis', race_pack_info: 'Lokasi sintetis', announcement: 'Pengumuman sintetis', faqs: [{ question: 'FAQ dari admin?', answer: '<script>uji</script>' }] });
+    const html = render({ contacts: [{ name: 'Kontak sintetis', whatsapp: null }], race_pack_info: 'Lokasi sintetis', announcement: 'Pengumuman sintetis', faqs: [{ question: 'FAQ dari admin?', answer: '<script>uji</script>' }] });
     assert.match(html, /FAQ dari admin\?/);
     assert.match(html, /&lt;script&gt;uji&lt;\/script&gt;/);
     for (const text of ['Kontak sintetis', 'Lokasi sintetis', 'Pengumuman sintetis']) assert.ok(html.includes(text));
     assert.match(render(), /FAQ belum tersedia/);
     assert.doesNotMatch(render(), /Apakah tiket acara ini gratis/);
+});
+
+test('kontak panitia menampilkan setiap nama dan tombol WhatsApp serta kontak lama tanpa nomor', () => {
+    const html = render({ contacts: [{ name: 'Panitia <uji>', whatsapp: '6281234567890' }, { name: 'Panitia kedua', whatsapp: '6281234567891' }] });
+    assert.match(html, /Panitia &lt;uji&gt;/);
+    assert.match(html, /Panitia kedua/);
+    for (const phone of ['6281234567890', '6281234567891']) assert.ok(html.includes(`href="https://wa.me/${phone}"`));
+    assert.match(html, /aria-label="Hubungi Panitia &lt;uji&gt; melalui WhatsApp"/);
+    assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+    const legacy = render({ contacts: [{ name: 'Kontak lama', whatsapp: null }] });
+    assert.match(legacy, /Kontak lama/);
+    assert.doesNotMatch(legacy, /href="https:\/\/wa.me\//);
+    assert.match(render({ contacts: [] }), /Kontak resmi akan diumumkan/);
 });
 
 test('timeline memisahkan race pack Umum dan Undangan tanpa menyalin jadwal antarjalur', () => {

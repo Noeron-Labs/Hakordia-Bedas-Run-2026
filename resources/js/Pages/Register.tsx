@@ -445,11 +445,11 @@ function RegistrationForm(p: Props & { invitationStarted: boolean; onInvitationS
                                         {p.invitation && <p>Penyandang disabilitas: <strong>{f.data.is_disabled ? 'Ya' : 'Tidak'}</strong>. {f.data.has_companion ? 'Peserta utama + satu pendamping · membutuhkan dua slot.' : 'Tanpa pendamping.'}</p>}
                                         {p.invitation && f.data.has_companion && <><h3>Ringkasan Pendamping</h3><dl className="answer-list">{answersFor(f.data.companion, f.data.companion.nik, f.data.companion.whatsapp).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></>}
                                         <h3>Pernyataan peserta</h3>
-                                        <ol className="consent-list">
+                                        <ul className="consent-list">
                                             {p.consent.map((text) => (
                                                 <li key={text}>{text}</li>
                                             ))}
-                                        </ol>
+                                        </ul>
                                         <label className="checkbox-label">
                                             <input
                                                 type="checkbox"

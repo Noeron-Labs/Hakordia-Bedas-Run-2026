@@ -88,7 +88,8 @@ class CompanionTest extends TestCase
         $this->post('/cek-tiket', ['nik' => $input['nik']])->assertSessionHasNoErrors();
         $this->get('/cek-tiket')->assertInertia(fn (Assert $p) => $p->where('result.ticket.name', $primary->name)
             ->where('result.access', $tickets[0]->access_token)->where('result.qr_code', $tickets[0]->qr_token)
-            ->has('result.companion', 3)->has('result.companion.ticket', 6)
+            ->has('result.companion', 3)->has('result.companion.ticket', 7)
+            ->where('result.ticket.batch', 'Batch Uji')->where('result.companion.ticket.batch', 'Batch Uji')
             ->where('result.companion.ticket.name', 'Pendamping Uji Sintetis')->where('result.companion.ticket.bib', 'F2 70002')
             ->where('result.companion.access', $tickets[1]->access_token)->where('result.companion.qr_code', $tickets[1]->qr_token)
             ->missing('result.ticket.is_disabled')->missing('result.companion.ticket.nik')->missing('result.companion.answers'));
