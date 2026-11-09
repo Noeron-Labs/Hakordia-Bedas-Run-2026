@@ -1052,3 +1052,10 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 - [x] TypeScript/build produksi terakhir lulus pada source aplikasi yang dikirim; setelah itu hanya dokumentasi berubah. Sintaks seluruh 27 file PHP yang berubah/baru dan diff check lulus. Daftar kandidat tidak menyertakan .env, dump database atau upload privat; master aset/bundle/output tetap diabaikan Git. Tidak menjalankan tes fungsional/browser sesuai preferensi pengguna; CI otomatis memiliki pemeriksaan sendiri dan hasilnya perlu dilihat sebelum deploy.
 - [x] Rilis membawa migration 000019 (expiry Undangan mengikuti batch), 000020 (nama kategori), 000021 (default informasi/FAQ). Saat upgrade gunakan backup dan php artisan migrate --force pada container app; jangan database:reset. Konfigurasi DNS/Coolify/Turnstile domain baru tetap diterapkan pengguna, dengan data/kunci/volume yang sama.
 - [ ] Deployment production dan verifikasi operasional dilakukan pengguna.
+
+
+## Perbaikan CI nama kategori rute — 9 November 2026
+
+- [x] Reproduksi kegagalan frontend commit 7a0c6a0: 138/139 tes lulus, satu ekspektasi home-story masih mencari INTEGRITY PARADE huruf besar sesudah label rute berubah. Ganti assertion menjadi kesamaan label lengkap Inclusive Walk 2K & Integrity Parade. Pemeriksaan URL/rute, checksum koordinat dan aset tetap; tidak mengubah aplikasi atau menonaktifkan tes.
+- [x] Jalankan ulang seluruh tes frontend: 139 lulus, 0 gagal. TypeScript, build produksi serta diff check lulus.
+- [ ] Backend/PostgreSQL/browser tidak dijalankan lokal pada perbaikan ini. Workflow GitHub berikutnya perlu menyelesaikan tahap backend yang sebelumnya belum dijalankan karena tahap frontend gagal; deployment production tetap dilakukan pengguna.

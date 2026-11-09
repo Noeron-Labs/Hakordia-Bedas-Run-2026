@@ -111,7 +111,7 @@ test('peta rute memakai gambar resmi utuh dan menyediakan ukuran penuh untuk mob
 
 test('pilihan gabungan 2K dan Integrity Parade memakai jalur sumber tanpa mengubah rute 5K', async () => {
     const { eventRoutes } = await import(stubs['../lib/eventRoutes']);
-    assert.match(eventRoutes['2k'].label, /2K.*INTEGRITY PARADE/);
+    assert.equal(eventRoutes['2k'].label, 'Inclusive Walk 2K & Integrity Parade');
     assert.notEqual(eventRoutes['5k'].url, eventRoutes['2k'].url);
     const walk = new URL(eventRoutes['2k'].url);
     assert.equal(walk.origin, 'https://onthegomap.com');
