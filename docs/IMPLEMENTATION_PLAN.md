@@ -1059,3 +1059,11 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 - [x] Reproduksi kegagalan frontend commit 7a0c6a0: 138/139 tes lulus, satu ekspektasi home-story masih mencari INTEGRITY PARADE huruf besar sesudah label rute berubah. Ganti assertion menjadi kesamaan label lengkap Inclusive Walk 2K & Integrity Parade. Pemeriksaan URL/rute, checksum koordinat dan aset tetap; tidak mengubah aplikasi atau menonaktifkan tes.
 - [x] Jalankan ulang seluruh tes frontend: 139 lulus, 0 gagal. TypeScript, build produksi serta diff check lulus.
 - [ ] Backend/PostgreSQL/browser tidak dijalankan lokal pada perbaikan ini. Workflow GitHub berikutnya perlu menyelesaikan tahap backend yang sebelumnya belum dijalankan karena tahap frontend gagal; deployment production tetap dilakukan pengguna.
+
+
+## Perbaikan CI persetujuan Undangan setelah batch ditutup — 9 November 2026
+
+- [x] Reproduksi InvitationBatchDeadlineTest pada PostgreSQL lokal hakordia_test (target loopback/nama database diverifikasi sebelum menjalankan tes): tiga tes lulus, satu gagal saat membaca status objek Ticket baru. Kolom tickets.status memiliki default valid pada PostgreSQL, tetapi atribut default database tidak otomatis dimuat pada model hasil create.
+- [x] Ganti pemeriksaan atribut model dengan assertDatabaseHas untuk ID tiket dan status valid. Tes tetap memastikan batch tertutup menolak pengajuan baru tanpa menyisakan reservasi, pengajuan pending dapat disetujui, hanya satu tiket terbit dan halaman tiket dapat dibuka. Tidak mengubah aturan aplikasi, migration atau data production.
+- [x] Suite backend lengkap PHP 8.4 pada PostgreSQL lokal hakordia_test lulus: 247 tes, 5.157 assertion, 268,88 detik, termasuk concurrency. Sintaks tes dan diff check lulus. Database aplikasi/production tidak dipakai.
+- [ ] Browser dan deployment production tidak diuji pada perbaikan ini; source aplikasi/frontend tidak berubah sehingga pemeriksaan frontend/build yang telah lulus tidak diulang. Tunggu hasil workflow GitHub sesudah push sebelum deploy.

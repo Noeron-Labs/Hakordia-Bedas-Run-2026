@@ -84,7 +84,7 @@ class InvitationBatchDeadlineTest extends TestCase
         $this->post('/reservasi-undangan', [...$this->input($institution, $allocations[0], 2), ...$this->answers()])->assertSessionHasErrors('registration');
         $this->assertSame(1, Reservation::count());
         $ticket = $service->approve($submission->id, $this->reviewer());
-        $this->assertSame('valid', $ticket->status);
+        $this->assertDatabaseHas('tickets', ['id' => $ticket->id, 'status' => 'valid']);
         $this->assertSame(1, Ticket::count());
         $this->get('/tiket/'.$ticket->access_token)->assertOk();
         $invitation->update(['active' => false]);
