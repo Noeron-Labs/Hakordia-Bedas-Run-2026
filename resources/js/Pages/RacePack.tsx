@@ -14,6 +14,7 @@ export default function RacePack() {
     const [token, setToken] = useState('');
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
+    const ticketPanel = useRef<HTMLElement>(null);
     const [error, setError] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [reason, setReason] = useState('');
@@ -41,7 +42,15 @@ export default function RacePack() {
     async function scan(code: string) {
         if (!start()) return;
         setData(null); setToken(code); setMethod('self'); setName(''); setWhatsapp(''); setNote(''); setReason('');
-        try { setData(await api<Preview>('/petugas/race-pack/scan', { token: code })); }
+        try {
+            setData(await api<Preview>('/petugas/race-pack/scan', { token: code }));
+            if (window.matchMedia('(max-width: 760px)').matches) {
+                requestAnimationFrame(() => ticketPanel.current?.scrollIntoView({
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                    block: 'start',
+                }));
+            }
+        }
         catch (caught) { failed(caught); }
         finally { finish(); }
     }
@@ -70,7 +79,7 @@ export default function RacePack() {
         <Notice>Pindai tiket, periksa penerima, lalu serahkan perlengkapan dan konfirmasikan pengambilan.</Notice>
         <div className="operation-grid">
             <section className="panel"><h2>Periksa tiket</h2><Scanner onScan={scan} disabled={busy} continuous />{busy && <p role="status">Memeriksa server…</p>}{error && <Notice error>{error}</Notice>}</section>
-            <section className="panel pickup-panel" aria-label="Detail pengambilan race pack">{data ? <>
+            <section ref={ticketPanel} className="panel pickup-panel" aria-label="Detail pengambilan race pack">{data ? <>
                 <div className="pickup-participant">
                     <span className="pickup-verified"><CheckCircle2 size={16} aria-hidden="true" />Peserta terverifikasi</span>
                     <h2>{data.name}</h2>

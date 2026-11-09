@@ -158,7 +158,7 @@ class OperationsTest extends TestCase
         [, , $grant, $invited] = $this->invitationFixture($batch, $institution);
         $service = app(Registration::class);
         $booth = Booth::create(['name' => 'Display Uji', 'display_token' => str_repeat('e', 64), 'display_hash' => hash('sha256', str_repeat('e', 64))]);
-        foreach ([1 => 'BEDAS RUN 5K', 2 => 'INCLUSIVE RUN 2K', 3 => 'INTEGRITY PARADE'] as $activity => $name) {
+        foreach ([1 => 'Fun Run 5K', 2 => 'Inclusive Walk 2K', 3 => 'INTEGRITY PARADE'] as $activity => $name) {
             $allocation = $activity === 1 ? $initial : $invited[$activity - 1];
             $hold = $service->reserve($this->input($institution, $allocation, $activity), 'display'.$activity, $activity === 1 ? null : $grant);
             $ticket = $this->issue($service, $hold->id, 'display'.$activity, [...$this->answers(), 'medical_history' => 'Kondisi sintetis terbatas']);

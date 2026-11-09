@@ -2,6 +2,8 @@
 
 Website informasi dan pendaftaran tiket gratis milik Inspektorat Daerah Kabupaten Bandung. Laravel 13, PHP 8.4, React 19/TypeScript melalui Inertia 3, Tailwind 4, PostgreSQL 17, dan Redis 7. Deployment ditujukan ke Docker/Coolify di VPS Hostinger.
 
+Domain production tujuan: **https://hakordiabedasrun.bandungkab.go.id**. Panduan perpindahan DNS, Coolify dan Turnstile tersedia di [Deployment](docs/DEPLOYMENT.md#perpindahan-domain-resmi--9-november-2026).
+
 ## Dokumentasi dan versioning
 
 Versi terbaru: **v0.2.0** (7 November 2026). Rincian perubahan dan petunjuk penerapan tersedia pada [catatan rilis](CHANGELOG.md#v020--7-november-2026).
@@ -16,7 +18,7 @@ Ringkasan admin menampilkan indikator pendaftaran, kebutuhan jersey per ukuran d
 
 ## Format BIB
 
-Tampilan BIB kini **M5 50001**, **F2 90001**, atau **M2 70001**: M/F mengikuti jenis kelamin, 5 = 5K, dan **2 = INCLUSIVE RUN 2K serta Integrity Parade**. Prefix tetap diatur admin; urutan empat digit tetap bersama per seri BIB dan tidak diulang per gender/kategori. Nomor khusus Undangan tetap dipesan melalui draf sebagai angka dasar; kode ditambahkan otomatis setelah validasi admin.
+Tampilan BIB kini **M5 50001**, **F2 90001**, atau **M2 70001**: M/F mengikuti jenis kelamin, 5 = 5K, dan **2 = Inclusive Walk 2K serta Integrity Parade**. Prefix tetap diatur admin; urutan empat digit tetap bersama per seri BIB dan tidak diulang per gender/kategori. Nomor khusus Undangan tetap dipesan melalui draf sebagai angka dasar; kode ditambahkan otomatis setelah validasi admin.
 
 Format sama dipakai tiket/PNG, Cek Tiket, petugas, display photo booth, pencarian dan ekspor Excel. Migration `2026_11_05_000011` menambahkan snapshot `bib_code`; angka BIB dasar dan token QR/akses tetap sama. Tiket lama yang memiliki gender tersimpan mendapat kode otomatis; yang tidak memiliki gender mempertahankan format lama. Jalankan migration setelah backup dengan APP_KEY yang sama. Keputusan 6 November 2026 memakai kode 2 juga untuk Integrity Parade. Migration `2026_11_06_000017_use_2k_bib_code_for_integrity_parade` mengganti snapshot Parade M1/F1 menjadi M2/F2, tanpa mengganti angka dasar atau token QR/akses. Migrasi lokal sudah diterapkan setelah backup terenkripsi; deployment lain menjalankan `php artisan migrate --force` setelah backup. Unduh ulang gambar tiket Parade lama bila masih menampilkan kode 1. Migrasi data ini tidak mengembalikan kode sementara melalui rollback.
 
@@ -87,7 +89,7 @@ php artisan database:reset
 php artisan create:admin
 ```
 
-`database:reset` menampilkan nama database/environment dan meminta konfirmasi (default Tidak), lalu menghapus seluruh tabel dan menjalankan ulang migration. Semua akun, peserta, tiket, BIB, reservasi, kuota, serta pengaturan operasional hilang. Buat backup terlebih dahulu bila data masih diperlukan; jangan jalankan saat pendaftaran/worker aktif. Tanpa interaksi (`--no-interaction`) reset dibatalkan. Database kembali berisi konfigurasi awal, tiga kategori, dan dua jenis peserta; tidak ada akun/password atau peserta contoh. File `.env`, kunci, aset, dan backup di filesystem tidak dihapus.
+`database:reset` menampilkan nama database/environment dan meminta konfirmasi (default Tidak), lalu menghapus seluruh tabel dan menjalankan ulang migration. Semua akun, peserta, tiket, BIB, reservasi, kuota, serta pengaturan operasional hilang. Buat backup terlebih dahulu bila data masih diperlukan; jangan jalankan saat pendaftaran/worker aktif. Tanpa interaksi (`--no-interaction`) reset dibatalkan. Database kembali berisi konfigurasi awal, tiga kategori, dan dua jenis peserta; tidak ada akun/password atau peserta contoh. File `.env`, kunci, aset, dan backup di filesystem tidak dihapus. Informasi Acara dan 10 FAQ memakai salinan pengaturan panitia 9 November 2026 di `config/event_defaults.php`: durasi Umum 3 menit, ukuran XS–5XL, jadwal race pack Umum 10 Desember dan Undangan 9 Desember 2026. Migrasi 000021 hanya memperbarui default historis yang belum diedit; pengaturan khusus pada database yang sudah berjalan tetap dipertahankan.
 
 `create:admin` meminta nama, email unik, dan kata sandi tersembunyi minimal 12 karakter yang mengandung huruf dan angka. Akun dibuat aktif dengan peran admin. Command lama `app:create-admin` tetap tersedia sebagai alias. Jika menggunakan Docker, jalankan melalui terminal interaktif container aplikasi, misalnya `docker compose exec app php artisan create:admin`.
 
@@ -130,7 +132,7 @@ Data wakil, catatan kedua metode dan snapshot koreksi disimpan terenkripsi. Stat
 
 Ekspor Excel memerlukan ekstensi PHP ZIP/XML dan PhpSpreadsheet dari lockfile. Setelah memperbarui source jalankan `composer install`; jika memakai Docker, build ulang image app/web dari Dockerfile terbaru yang sudah memasang ZIP.
 
-Jenis peserta tetap hanya **Umum** dan **Undangan**. Umum hanya mendaftar **BEDAS RUN 5K**, dengan instansi otomatis **Umum/Perorangan**. Undangan tetap mendukung 5K, 2K, serta Integrity Parade melalui tautan khusus panitia. Admin mengatur status aktif dan kuota per batch/jenis/kategori. Alokasi Umum 2K/Parade lama hanya menjadi riwayat; hold aktif tetap dapat selesai sampai expiry semula. Tiket, BIB, dan QR lama tetap berlaku. Tidak tersedia pembatalan tiket melalui UI karena kebijakan pengembalian kuota belum disepakati; tiket yang ditandai batal secara administratif tetap memakai kuota dan BIB lama.
+Jenis peserta tetap hanya **Umum** dan **Undangan**. Umum hanya mendaftar **Fun Run 5K**, dengan instansi otomatis **Umum/Perorangan**. Undangan tetap mendukung 5K, 2K, serta Integrity Parade melalui tautan khusus panitia. Admin mengatur status aktif dan kuota per batch/jenis/kategori. Alokasi Umum 2K/Parade lama hanya menjadi riwayat; hold aktif tetap dapat selesai sampai expiry semula. Tiket, BIB, dan QR lama tetap berlaku. Pembatalan Umum dan Undangan tersedia khusus admin melalui Detail Peserta, mengembalikan kuota peserta/paket dan mempertahankan BIB terbit. Alasan dan konfirmasi wajib; NIK peserta yang dibatalkan tetap tidak dapat dipakai mendaftar ulang. Riwayat pengambilan race pack pada salah satu anggota memblokir pembatalan.
 
 Formulir Umum hanya meminta pilihan batch 5K; instansi selalu **Umum/Perorangan**. Formulir Undangan menggunakan **select Instansi yang dapat dicari**, dengan pilihan dari master aktif dan pemuatan bertahap. Instansi tujuan dari tautan/draf dikunci oleh server. Semua instansi Undangan berbagi prefix dan urutan yang sama; pergantian instansi tidak memulai penomoran baru.
 
@@ -182,7 +184,7 @@ Animasi masuk bertahap pada judul, benefit, galeri, panduan, dan FAQ dilengkapi 
 
 ## Peta rute kegiatan
 
-Section **Rute Kegiatan** memakai gambar lokal resmi. Pilihan **HAKORDIA BEDAS RUN 5K** menampilkan `/assets/rute-layout-5k.webp`, sedangkan **INCLUSIVE WALK 2K & INTEGRITY PARADE** memakai `/assets/rute-layout-2k.webp`. Tombol Lihat rute pada kegiatan memilih kategori yang sesuai sebelum menuju `/#rute`.
+Section **Rute Kegiatan** memakai gambar lokal resmi. Pilihan **Fun Run 5K** menampilkan `/assets/rute-layout-5k.webp`, sedangkan **INCLUSIVE WALK 2K & INTEGRITY PARADE** memakai `/assets/rute-layout-2k.webp`. Tombol Lihat rute pada kegiatan memilih kategori yang sesuai sebelum menuju `/#rute`.
 
 Gambar tampil utuh sesuai lebar layar dan rasio asli, tanpa crop. Di mobile, pilihan tersusun vertikal; ketuk gambar atau **Perbesar peta** untuk membuka resolusi penuh di tab baru dan memperbesar detail melalui browser. Path gambar terpusat di `resources/js/lib/eventRoutes.ts`; file asli yang dipilih pengguna dipertahankan. Landing tidak memuat iframe/layanan peta eksternal.
 
@@ -255,11 +257,11 @@ Selama pembatalan/konfirmasi berjalan, tombol dan navigasi aplikasi dikunci. Bil
 
 ## Undangan tanpa batas durasi pengisian
 
-Berlaku untuk tautan kelompok dan draf pribadi. Alur: pilih kategori/NIK/WhatsApp → Lanjutkan Isi Data → lengkapi → periksa/setujui → Kirim Pendaftaran. Tidak ada countdown 10 menit atau pemesanan slot sebelum Kirim. Kuota dan BIB otomatis diperiksa/diambil saat pengajuan berhasil disimpan; nomor khusus draf tetap dipesan seperti sebelumnya. Jadwal batch dan masa berlaku tautan tetap berlaku.
+Berlaku untuk tautan kelompok dan draf pribadi. Alur: pilih kategori/NIK/WhatsApp → Lanjutkan Isi Data → lengkapi → periksa/setujui → Kirim Pendaftaran. Tidak ada countdown pengisian atau pemesanan slot sebelum Kirim. Kuota dan BIB otomatis diperiksa/diambil saat pengajuan berhasil disimpan; nomor khusus draf tetap dipesan seperti sebelumnya. Jadwal batch dan masa berlaku tautan tetap berlaku.
 
 Jika kuota habis atau validasi gagal saat kirim, modal menampilkan alasan dan isian tetap berada dalam formulir. Data tidak disimpan ke localStorage: muat ulang penuh/menutup tab dapat menghilangkan isian yang belum dikirim. Kiriman yang sudah berhasil dapat diulang dengan aman pada sesi dan tautan yang sama. Tiket tetap menunggu keputusan Valid admin.
 
-Jalur Umum tetap memakai reservasi awal sesuai pengaturan (default 10 menit). Rilis ini tidak membutuhkan migration/reset database; gunakan source dan bundle terbaru bersama. Formulir Undangan dari bundle lama yang belum mengirim seluruh jawaban perlu dimuat ulang. Hold lama tetap menjadi riwayat; saat dikirim melalui alur baru, hold milik sesi yang sama diganti dalam transaksi, tanpa menambah kapasitas. Tinjau FAQ panitia mengenai durasi agar membedakan kedua jalur.
+Jalur Umum tetap memakai reservasi awal sesuai pengaturan (default baru 3 menit sejak 9 November 2026; expiry reservasi lama tetap). Rilis ini tidak membutuhkan migration/reset database; gunakan source dan bundle terbaru bersama. Formulir Undangan dari bundle lama yang belum mengirim seluruh jawaban perlu dimuat ulang. Hold lama tetap menjadi riwayat; saat dikirim melalui alur baru, hold milik sesi yang sama diganti dalam transaksi, tanpa menambah kapasitas. Tinjau FAQ panitia mengenai durasi agar membedakan kedua jalur.
 
 
 ### Surat persetujuan peserta belum 17 tahun

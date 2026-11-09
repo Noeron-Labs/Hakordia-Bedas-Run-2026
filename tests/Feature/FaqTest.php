@@ -17,7 +17,7 @@ class FaqTest extends TestCase
     {
         $this->actingAs($this->admin());
         $defaults = EventSetting::findOrFail(1)->faqs;
-        $this->assertCount(5, $defaults);
+        $this->assertCount(10, $defaults);
         $this->get('/admin/faq')->assertInertia(fn (Assert $page) => $page
             ->component('Admin')->where('section', 'faqs')->where('settings.faqs', $defaults));
 
@@ -27,7 +27,7 @@ class FaqTest extends TestCase
         $this->put('/admin/faq', ['faqs' => $updated, 'reservation_minutes' => 59, 'contact' => 'Tidak boleh berubah'])
             ->assertSessionHasNoErrors()->assertRedirect('/admin/faq')->assertSessionHas('message', 'FAQ disimpan.');
         $this->assertSame($updated, EventSetting::findOrFail(1)->faqs);
-        $this->assertSame(10, EventSetting::findOrFail(1)->reservation_minutes);
+        $this->assertSame(3, EventSetting::findOrFail(1)->reservation_minutes);
         $this->assertNull(EventSetting::findOrFail(1)->contact);
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('settings.faqs', $updated));
         $this->assertDatabaseHas('audits', ['action' => 'faqs.updated', 'subject' => '1']);

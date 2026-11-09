@@ -8,7 +8,6 @@ use App\Models\Institution;
 use App\Models\Invitation;
 use App\Models\Reservation;
 use App\Services\Registration;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 class InvitationController extends Controller
@@ -32,11 +31,9 @@ class InvitationController extends Controller
             'institution_name' => 'nullable|string|max:150',
             'institution_id' => 'nullable|integer|min:1',
             'max_uses' => 'required|integer|min:1|max:100000',
-            'expires_at' => 'required|date',
             'active' => 'required|boolean',
         ]);
         $data['institution_name'] = trim($data['institution_name'] ?? '') ?: null;
-        $data['expires_at'] = CarbonImmutable::parse($data['expires_at'], 'Asia/Jakarta')->utc();
         $token = $id === null ? bin2hex(random_bytes(32)) : null;
         $service->locked(function ($settings, $now) use ($request, $id, $data, $token) {
             $batch = Batch::findOrFail($data['batch_id']);
@@ -45,8 +42,9 @@ class InvitationController extends Controller
             }
             $invitation = $id === null ? new Invitation : Invitation::whereNull('draft_data')->findOrFail($id);
             $data = [...$data, ...Institution::target($data, $id ? $invitation : null, false)];
+            $data['expires_at'] = $batch->closes_at;
             if ($data['active'] && $data['expires_at'] <= $now) {
-                Registration::fail('Masa berlaku Undangan aktif harus berada di masa mendatang.');
+                Registration::fail('Batch Undangan sudah berakhir. Pilih batch yang masih berlaku.');
             }
             if ($id !== null) {
                 $counts = $invitation->counts($now);

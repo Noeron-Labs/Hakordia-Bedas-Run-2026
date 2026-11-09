@@ -27,8 +27,8 @@ const hooks = await import(inertia);
 const columns = Object.entries({name:'Nama peserta',bib:'Nomor BIB',lane:'Jalur',batch:'Batch',activity:'Kategori',institution_name:'Instansi',jersey_size:'Ukuran jersey',role:'Peran peserta',validation_status:'Status validasi',ticket_status:'Status tiket',pickup_status:'Status race pack',booth_status:'Status photo booth'}).map(([key,label])=>({key,label,group:'Operasional',width:20}));
 const props = {
     columns, filters:{pickup:'not_collected'},
-    tickets:{total:1,from:31,current_page:2,data:[{id:'sintetis',name:'Peserta <Sintetis>',nik:'0000000000000031',bib:'F5 520001',lane:'Umum',batch:'Batch sintetis',activity:'BEDAS RUN 5K',institution_name:'Umum/Perorangan',jersey_size:'M',role:'Peserta utama',validation_status:'Valid',ticket_status:'Berlaku',pickup_status:'Belum diambil',booth_status:'Mengantre'}],links:[]},
-    status_options:{validation:{pending:'Menunggu',valid:'Valid',rejected:'Ditolak',legacy:'Tiket lama'},ticket:{valid:'Berlaku',cancelled:'Tidak berlaku',unissued:'Belum terbit'},pickup:{collected:'Sudah diambil',not_collected:'Belum diambil',unissued:'Belum ada tiket'},booth:{none:'Belum tercatat',queued:'Mengantre',showing:'Sedang ditampilkan',done:'Selesai ditampilkan'}},
+    tickets:{total:1,from:31,current_page:2,data:[{id:'sintetis',name:'Peserta <Sintetis>',nik:'0000000000000031',bib:'F5 520001',lane:'Umum',batch:'Batch sintetis',activity:'Fun Run 5K',institution_name:'Umum/Perorangan',jersey_size:'M',role:'Peserta utama',validation_status:'Valid',ticket_status:'Berlaku',pickup_status:'Belum diambil',booth_status:'Mengantre'}],links:[]},
+    status_options:{validation:{pending:'Menunggu',valid:'Valid',rejected:'Ditolak'},ticket:{valid:'Berlaku',cancelled:'Tidak berlaku',unissued:'Belum terbit'},pickup:{collected:'Sudah diambil',not_collected:'Belum diambil',unissued:'Belum ada tiket'},booth:{none:'Belum tercatat',queued:'Mengantre',showing:'Sedang ditampilkan',done:'Selesai ditampilkan'}},
     selected_institution:null,batches:[],activities:[],
 };
 
@@ -75,11 +75,15 @@ const detailSource = await readFile(new URL('../../resources/js/Pages/Participan
 const detailCompiled = ts.transpileModule(detailSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText
     .replace(/from (['"])([^'"]+)\1/g,(_,quote,name)=>`from ${JSON.stringify(name==='../Components/UI'?ui:name==='@inertiajs/react'?inertia:pathToFileURL(require.resolve(name)).href)}`);
 const {default: ParticipantDetail}=await import(url(detailCompiled));
-test('pembatalan Undangan menjelaskan paket, menolak race pack yang sudah diambil dan menampilkan audit setelah batal',()=>{
+test('pembatalan pendaftaran menjelaskan paket, menolak race pack yang sudah diambil dan menampilkan audit setelah batal',()=>{
     const cancellation={url:'/admin/peserta/sintetis/batalkan',count:2,cancelled:false,collected:false,reason:null,at:null,actor:null};
     const render=value=>renderToStaticMarkup(createElement(ParticipantDetail,{participant:{name:'Peserta sintetis'},columns:[],back_url:'/admin/peserta',cancellation:{...cancellation,...value}}));
     assert.match(render({}),/2 peserta.*utama dan pendamping/);
     assert.match(render({}),/>Batalkan pendaftaran<\/button>/);
+    const single = render({count:1});
+    assert.match(single,/Pembatalan Pendaftaran/);
+    assert.match(single,/1 peserta/);
+    assert.doesNotMatch(single,/utama dan pendamping|Pembatalan Undangan/);
     const collected=render({collected:true});
     assert.match(collected,/race pack peserta atau pendamping sudah diambil/);
     assert.doesNotMatch(collected,/>Batalkan pendaftaran<\/button>/);
@@ -91,7 +95,7 @@ test('pembatalan Undangan menjelaskan paket, menolak race pack yang sudah diambi
 });
 test('detail memiliki halaman sendiri, data dikelompokkan dan tautan kembali mempertahankan konteks',()=>{
     const html=renderToStaticMarkup(createElement(ParticipantDetail,{
-        participant:{no:31,name:'Peserta <Sintetis>',bib:'F5 520001',activity:'BEDAS RUN 5K',lane:'Umum',nik:'0000000000000031',birth_date:'2000-01-01',pickup_note:'Catatan <sintetis>'},
+        participant:{no:31,name:'Peserta <Sintetis>',bib:'F5 520001',activity:'Fun Run 5K',lane:'Umum',nik:'0000000000000031',birth_date:'2000-01-01',pickup_note:'Catatan <sintetis>'},
         columns:[{key:'nik',label:'NIK',group:'Identitas'},{key:'birth_date',label:'Tanggal Lahir',group:'Identitas'},{key:'pickup_note',label:'Catatan Petugas',group:'Race Pack'}],
         back_url:'/admin/peserta?pickup=not_collected&page=2',
     }));

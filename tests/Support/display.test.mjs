@@ -20,7 +20,7 @@ function render(current) {
     hooks.setup(current);
     return renderToStaticMarkup(createElement(Display,{token:'token-sintetis',booth_name:'Booth Sintetis'}));
 }
-for (const [activity_id, activity, template] of [[1,'BEDAS RUN 5K','5k'],[2,'INCLUSIVE RUN 2K','2k'],[3,'INTEGRITY PARADE','2k']]) {
+for (const [activity_id, activity, template] of [[1,'Fun Run 5K','5k'],[2,'Inclusive Walk 2K','2k'],[3,'INTEGRITY PARADE','2k']]) {
     test(`display ${activity} memakai template monitor ${template} dan identitas aktual`,()=>{
         const html=render({activity_id,activity,name:'Peserta <Sintetis>',bib:activity_id===1?'F5 50001':'M2 70001'});
         assert.match(html,new RegExp(`class="display-bib-background" src="/assets/photobooth-monitor-${template}.webp"`));

@@ -7,12 +7,12 @@ type Column = { key: string; label: string; group: string };
 type Cancellation = { url: string; count: number; cancelled: boolean; collected: boolean; reason: string | null; at: string | null; actor: string | null };
 type Props = { participant: Record<string, string | number | null>; columns: Column[]; guardian_consent_url?: string | null; back_url: string; cancellation?: Cancellation | null };
 
-function CancelInvitation({ cancellation }: { cancellation: Cancellation }) {
+function CancelRegistration({ cancellation }: { cancellation: Cancellation }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '', confirmed: false });
     const errors = form.errors as Record<string, string>;
     return <section className="panel">
-        <h2>{cancellation.cancelled ? 'Pendaftaran dibatalkan' : 'Pembatalan Undangan'}</h2>
+        <h2>{cancellation.cancelled ? 'Pendaftaran dibatalkan' : 'Pembatalan Pendaftaran'}</h2>
         {cancellation.cancelled ? <>
             <p>Tiket dan QR tidak berlaku. Kuota telah dikembalikan; nomor BIB tetap disimpan.</p>
             {cancellation.at && <p>{wib(cancellation.at)} · {cancellation.actor || 'Admin'}</p>}
@@ -58,6 +58,6 @@ export default function ParticipantDetail({ participant, columns, guardian_conse
                 </div>)}
             </dl>
         </section>)}</div>
-        {cancellation && <CancelInvitation cancellation={cancellation} />}
+        {cancellation && <CancelRegistration cancellation={cancellation} />}
     </StaffLayout>;
 }

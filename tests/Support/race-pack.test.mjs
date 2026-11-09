@@ -9,10 +9,10 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const react = pathToFileURL(require.resolve('react')).href;
-const hooksUrl = url(`let state=[],index=0,ref={current:false};
-    export const reset=()=>{state=[];index=0;ref={current:false}};
-    export const render=()=>{index=0};
-    export const useRef=()=>ref;
+const hooksUrl = url(`let state=[],index=0,refs=[],refIndex=0;
+    export const reset=()=>{state=[];index=0;refs=[];refIndex=0};
+    export const render=()=>{index=0;refIndex=0};
+    export const useRef=initial=>{const i=refIndex++;return refs[i]??={current:initial}};
     export const useState=initial=>{const i=index++;if(!(i in state))state[i]=initial;return[state[i],value=>{state[i]=value}]};`);
 const inertia = url(`export const usePage=()=>({props:{user:{role:'admin'}}});`);
 const uiUrl = url(`import {createElement as h} from ${JSON.stringify(react)};
@@ -27,6 +27,7 @@ const source = await readFile(new URL('../../resources/js/Pages/RacePack.tsx', i
 const compiled = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText
     .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(name==='react'?hooksUrl:name==='@inertiajs/react'?inertia:name==='../Components/UI'?uiUrl:name==='../Components/Scanner'?scannerUrl:pathToFileURL(require.resolve(name)).href)}`);
 const {default: RacePack} = await import(url(compiled));
+globalThis.window = { matchMedia: () => ({ matches: false }) };
 const render = () => { hooks.render(); return RacePack(); };
 function find(tree,predicate) {
     if (!tree || typeof tree!=='object') return null;
@@ -35,7 +36,7 @@ function find(tree,predicate) {
     return find(tree.props?.children,predicate);
 }
 const submit=tree=>find(tree,node=>node.type==='form').props.onSubmit({preventDefault(){}});
-const preview={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'M5 520001',activity:'BEDAS RUN 5K',jersey_size:'M',pickup:null};
+const preview={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'M5 520001',activity:'Fun Run 5K',jersey_size:'M',pickup:null};
 async function scanned(pickup=null) {
     hooks.reset();api.setup(async()=>({...preview,pickup}));
     await find(render(),node=>node.type?.name==='Scanner').props.onScan('token-sintetis');
@@ -49,6 +50,31 @@ function selectRepresentative(tree) {
     }
     return render();
 }
+
+test('scan berhasil menggulir data tiket hanya pada mobile dan menghormati reduced motion',async()=>{
+    const originalWindow=globalThis.window, originalFrame=globalThis.requestAnimationFrame;
+    try {
+        for(const scenario of [{mobile:true,reduced:false},{mobile:true,reduced:true},{mobile:false,reduced:false},{mobile:true,failed:true},{mobile:true,unmounted:true}]) {
+            hooks.reset();
+            const frames=[], scrolls=[];
+            globalThis.window={matchMedia:query=>({matches:query.includes('max-width')?scenario.mobile:!!scenario.reduced})};
+            globalThis.requestAnimationFrame=callback=>{frames.push(callback);return frames.length};
+            api.setup(async()=>{if(scenario.failed)throw Object.assign(new Error('Tiket tidak berlaku'),{status:422});return preview});
+            const tree=render();
+            const panel=find(tree,node=>node.props?.className==='panel pickup-panel');
+            panel.props.ref.current={scrollIntoView:options=>scrolls.push(options)};
+            await find(tree,node=>node.type?.name==='Scanner').props.onScan('token-sintetis');
+            assert.equal(scrolls.length,0,'scroll menunggu frame setelah respons scan');
+            assert.equal(frames.length,scenario.mobile&&!scenario.failed?1:0);
+            if(scenario.unmounted)panel.props.ref.current=null;
+            frames.forEach(callback=>callback());
+            const shouldScroll=scenario.mobile&&!scenario.failed&&!scenario.unmounted;
+            assert.equal(scrolls.length,shouldScroll?1:0);
+            if(shouldScroll)assert.deepEqual(scrolls[0],{behavior:scenario.reduced?'auto':'smooth',block:'start'});
+            assert.equal(find(render(),node=>node.type?.name==='Scanner').props.continuous,true);
+        }
+    } finally {globalThis.window=originalWindow;globalThis.requestAnimationFrame=originalFrame;}
+});
 
 test('diwakilkan membuka tepat tiga isian, dua wajib dan catatan opsional',async()=>{
     const tree=selectRepresentative(await scanned());

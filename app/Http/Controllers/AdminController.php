@@ -37,7 +37,7 @@ class AdminController extends Controller
     public function panel(Request $r, Registration $service)
     {
         if ($r->user()->role !== 'admin') {
-            return redirect($r->user()->role === 'race_pack' ? '/petugas/race-pack' : '/petugas/booth');
+            return redirect($r->user()->role === 'race_pack' ? '/petugas/race-pack/dashboard' : '/petugas/booth');
         }
         $section = $r->route('section', 'summary');
         $pages = config('admin.pages');
@@ -51,15 +51,17 @@ class AdminController extends Controller
         }
         $now = Registration::time();
         $settings = EventSetting::findOrFail(1);
+        $batches = Batch::orderByDesc('id')->get();
+        $batchStatuses = $batches->pluck('status', 'id');
         $allocations = Allocation::all()->map(fn ($a) => [...$a->toArray(), ...$service->counts($a, $now)]);
 
         return Inertia::render('Admin', [
             'name_policy' => ParticipantName::policy(),
             'section' => $section, 'page_title' => $pages[$section]['label'],
             'bib_series' => DB::table('bib_series')->get()->map(fn ($s) => [...(array) $s, 'locked' => DB::table('bib_numbers')->where('lane', $s->lane)->exists() || Reservation::where('bib_lane', $s->lane)->exists()]),
-            'drafts' => $section === 'drafts' ? Invitation::whereNotNull('draft_data')->orderByDesc('id')->get()->map(fn ($d) => [...$d->only('id', 'name', 'batch_id', 'allocation_id', 'institution_id', 'institution_name', 'active', 'expires_at'), 'bib' => DB::table('bib_numbers')->where('invitation_id', $d->id)->value('bib'), 'used' => Reservation::where('invitation_id', $d->id)->exists(), 'rejected' => Reservation::where('invitation_id', $d->id)->where('status', 'rejected')->exists(), ...$d->counts($now)]) : [],
+            'drafts' => $section === 'drafts' ? Invitation::whereNotNull('draft_data')->orderByDesc('id')->get()->map(fn ($d) => [...$d->only('id', 'name', 'batch_id', 'allocation_id', 'institution_id', 'institution_name', 'active', 'expires_at'), 'expired' => $d->expires_at <= $now || $batchStatuses->get($d->batch_id) === 'closed', 'bib' => DB::table('bib_numbers')->where('invitation_id', $d->id)->value('bib'), 'used' => Reservation::where('invitation_id', $d->id)->exists(), 'rejected' => Reservation::where('invitation_id', $d->id)->where('status', 'rejected')->exists(), ...$d->counts($now)]) : [],
             'settings' => $settings, 'institutions' => ($section === 'institutions' ? Institution::whereNotNull('prefix')->orderBy('name')->get() : ($section === 'invites' ? Institution::whereIn('id', Invitation::whereNotNull('institution_id')->select('institution_id'))->get(['id', 'name']) : collect()))->map(fn ($i) => [...$i->toArray(), 'held' => Reservation::where('institution_id', $i->id)->where('status', 'held')->where('expires_at', '>', $now)->count()]),
-            'activities' => Activity::all(), 'participant_types' => ParticipantType::all(), 'batches' => Batch::orderByDesc('id')->get(),
+            'activities' => Activity::all(), 'participant_types' => ParticipantType::all(), 'batches' => $batches,
             'allocations' => $allocations,
             'users' => $section === 'users' ? User::orderBy('name')->get(['id', 'name', 'email', 'role', 'active']) : [],
             'booths' => $section === 'booths' ? Booth::all()->map(fn ($b) => [...$b->only('id', 'name'), 'display_url' => url('/display/'.$b->display_token)]) : [],
@@ -74,7 +76,7 @@ class AdminController extends Controller
                     'updated_at' => $now->toIso8601String(),
                 ];
             } : null,
-            'invitations' => $section === 'invites' ? Invitation::whereNull('draft_data')->orderByDesc('id')->get()->map(fn ($invitation) => [...$invitation->toArray(), ...$invitation->counts($now), 'can_copy_link' => $invitation->getRawOriginal('token') !== null, 'expired' => $invitation->expires_at <= $now, 'used' => Reservation::where('invitation_id', $invitation->id)->exists()]) : [],
+            'invitations' => $section === 'invites' ? Invitation::whereNull('draft_data')->orderByDesc('id')->get()->map(fn ($invitation) => [...$invitation->toArray(), ...$invitation->counts($now), 'can_copy_link' => $invitation->getRawOriginal('token') !== null, 'expired' => $invitation->expires_at <= $now || $batchStatuses->get($invitation->batch_id) === 'closed', 'used' => Reservation::where('invitation_id', $invitation->id)->exists()]) : [],
         ]);
     }
 
@@ -152,7 +154,7 @@ class AdminController extends Controller
                 }
                 $sameLegacyAllocation = $id && $item->batch_id == $data['batch_id'] && $item->activity_id == $data['activity_id'] && $item->participant_type_id == $data['participant_type_id'] && $item->lane === $data['lane'];
                 if ($type->code === 'public' && (int) $data['activity_id'] !== 1 && ! $sameLegacyAllocation) {
-                    Registration::fail('Alokasi baru peserta Umum hanya untuk BEDAS RUN 5K.');
+                    Registration::fail('Alokasi baru peserta Umum hanya untuk Fun Run 5K.');
                 }
                 if (Allocation::where('batch_id', $data['batch_id'])->where('activity_id', $data['activity_id'])->where('participant_type_id', $data['participant_type_id'])->where('lane', $data['lane'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
                     Registration::fail('Alokasi sudah ada. Ubah kuotanya pada baris yang tersedia.');
@@ -183,7 +185,7 @@ class AdminController extends Controller
             }
             $item->fill($data)->save();
             if ($resource === 'batches') {
-                Invitation::where('batch_id', $item->id)->whereNotNull('draft_data')->whereNull('allocation_id')->update(['expires_at' => $item->closes_at]);
+                Invitation::where('batch_id', $item->id)->update(['expires_at' => $item->closes_at]);
             }
             $this->audit($r, $resource.'.saved', (string) $item->id);
         });
@@ -243,7 +245,10 @@ class AdminController extends Controller
                 ...collect($report->row($record, true))->only(['id', 'nik', 'name', 'bib', 'lane', 'batch', 'activity', 'institution_name', 'validation_status', 'pickup_status'])->all(),
                 'ticket_state' => $record->ticket_code,
             ]),
-            'status_options' => fn () => collect(ParticipantReport::STATUSES)->only(['validation', 'pickup'])->all(),
+            'status_options' => fn () => [
+                'validation' => collect(ParticipantReport::STATUSES['validation'])->except('legacy')->all(),
+                'pickup' => ParticipantReport::STATUSES['pickup'],
+            ],
             'batches' => fn () => Batch::orderByDesc('id')->get(['id', 'name']),
             'activities' => fn () => Activity::all(['id', 'name']),
             'selected_institution' => fn () => ($filters['institution'] ?? null) === 'public' ? ['id' => 'public', 'name' => 'Umum/Perorangan', 'active' => true] : (isset($filters['institution']) ? Institution::find($filters['institution'])?->only(['id', 'name', 'active']) : null),
@@ -274,7 +279,7 @@ class AdminController extends Controller
         $this->audit($r, 'participant.viewed', $id);
         $backQuery = http_build_query([...$filters, 'page' => $context['page'] ?? null]);
         $cancellation = null;
-        if ($record->ticket_id && $record->lane === 'internal') {
+        if ($record->ticket_id) {
             $ticket = Ticket::findOrFail($record->ticket_id);
             $members = $ticket->package()->get();
             $audit = Audit::where('action', 'ticket.cancelled')->where('subject', $ticket->id)->first();
@@ -295,14 +300,14 @@ class AdminController extends Controller
         ]);
     }
 
-    public function cancelInvitation(Request $r, string $id, Registration $service, ParticipantReport $report)
+    public function cancelTicket(Request $r, string $id, Registration $service, ParticipantReport $report)
     {
         $data = $r->validate(['reason' => 'required|string|min:5|max:1000', 'confirmed' => 'required|accepted', 'page' => 'nullable|integer|min:1']);
         $filters = $report->filters($r);
-        $service->cancelInvitation($id, $r->user(), $data['reason']);
+        $service->cancelTicket($id, $r->user(), $data['reason']);
         $query = http_build_query([...$filters, 'page' => $data['page'] ?? null]);
 
-        return redirect('/admin/detail-peserta/'.$id.($query ? '?'.$query : ''))->with('message', 'Pendaftaran Undangan dibatalkan. Kuota kembali tersedia; tiket dan QR tidak berlaku.');
+        return redirect('/admin/detail-peserta/'.$id.($query ? '?'.$query : ''))->with('message', 'Pendaftaran dibatalkan. Kuota kembali tersedia; tiket dan QR tidak berlaku.');
     }
 
     public function export(Request $r, ParticipantReport $report)

@@ -25,7 +25,7 @@ trait EventFixture
         DB::table('bib_series')->where('lane', 'public')->update(['prefix' => '52']);
         DB::table('bib_series')->where('lane', 'internal')->update(['prefix' => '53']);
         $this->fakeRegions();
-        EventSetting::findOrFail(1)->update(['jersey_sizes' => ['S', 'M', 'L']]);
+        EventSetting::findOrFail(1)->update(['reservation_minutes' => 10, 'jersey_sizes' => ['S', 'M', 'L']]);
         $institution = Institution::create(['name' => 'Instansi Uji (data sintetis)', 'prefix' => '05']);
         EventSetting::findOrFail(1)->update(['public_institution_id' => $institution->id]);
         $batch = Batch::create(['name' => 'Batch Uji', 'status' => 'open', 'opens_at' => Registration::time()->subDay(), 'closes_at' => Registration::time()->addDay()]);

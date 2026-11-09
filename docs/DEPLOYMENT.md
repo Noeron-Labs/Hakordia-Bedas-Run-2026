@@ -8,11 +8,38 @@ Ekspor peserta memakai PhpSpreadsheet dan menghasilkan `.xlsx`. Dockerfile memas
 
 Untuk `php artisan serve` pada host lokal, gunakan `docker compose -f compose.dev.yaml up -d --wait`, bukan stack production. Compose development memakai project `hakordia-bedas-dev` dan mempertahankan nama volume lokal lama `hakordia-bedas_postgres_dev`/`hakordia-bedas_redis_dev`, sehingga menjalankan stack production tidak mengganti layanan development. Kedua database terpisah; jangan memindahkan data dengan reset atau mengubah APP_KEY. Panduan restart lokal tersedia di README.
 
-Domain production yang dipilih pengguna: `https://hakordiabedasrun2026.noeronlabs.cloud`, dengan Coolify di `https://admin.noeronlabs.cloud` dan repository private Noeron-Labs/Hakordia-Bedas-Run-2026. Deployment dilakukan pengguna; agen hanya memeriksa konfigurasi dan HTTP publik. Browser/kamera membutuhkan HTTPS. Pengaturan awal FPM 12 worker dan memori PHP 256 MB perlu dituning berdasarkan VPS aktual dan hasil load test; jangan menganggap angka ini sebagai kapasitas terukur.
+Domain production yang dipilih pengguna: `https://hakordiabedasrun.bandungkab.go.id`, dengan Coolify di `https://admin.noeronlabs.cloud` dan repository private Noeron-Labs/Hakordia-Bedas-Run-2026. Deployment dilakukan pengguna; agen hanya memeriksa konfigurasi dan HTTP publik. Browser/kamera membutuhkan HTTPS. Pengaturan awal FPM 12 worker dan memori PHP 256 MB perlu dituning berdasarkan VPS aktual dan hasil load test; jangan menganggap angka ini sebagai kapasitas terukur.
+
+### Upgrade source 9 November 2026
+
+Revisi ini membawa dashboard race pack, pembatalan Umum dan tiga migration: **000019** menyelaraskan expiry Undangan ke penutupan batch, **000020** mengganti nama kategori, **000021** menerapkan default informasi/FAQ hanya pada baseline yang belum diedit. Setelah backup dan deploy source/bundle yang sama ke semua layanan, jalankan `php artisan migrate --force` di terminal **app** sebelum membuka akses operasional rilis baru. Jangan menjalankan `database:reset`; pertahankan APP_KEY, NIK_HMAC_KEY serta seluruh volume. Perubahan domain/environment mengikuti langkah di bawah, bukan dilakukan otomatis oleh Git push.
+
+### Perpindahan domain resmi — 9 November 2026
+
+Domain utama baru: **https://hakordiabedasrun.bandungkab.go.id**. Domain sebelumnya `hakordiabedasrun2026.noeronlabs.cloud` hanya menjadi alamat transisi. Gunakan resource Coolify dan volume aplikasi yang sama; tidak perlu membuat aplikasi/database baru. Konfigurasi lokal tetap localhost. Mengganti domain sendiri tidak membutuhkan perubahan kode atau migration; migration fitur lain yang tertunda mengikuti prosedur rilisnya sendiri.
+
+1. Minta pengelola DNS `bandungkab.go.id` memastikan record `hakordiabedasrun` mengarah ke IP publik VPS aplikasi yang tercatat pada server Coolify. Jika DNS diproxy Cloudflare, IP publik hasil dig adalah IP edge dan tidak membuktikan origin sudah benar; periksa target record di dashboard DNS. Jangan memindahkan nameserver seluruh domain pemerintah. Pastikan record AAAA bila ada menuju origin IPv6 yang benar atau dikelola oleh proxy.
+2. Pada resource aplikasi yang sudah berjalan di Coolify, buka Domains → Add domain. Pilih Service **web**, Protocol **https**, Domain **hakordiabedasrun.bandungkab.go.id**, Port internal **80**, Path kosong. Service app memakai PHP-FPM, bukan penerima HTTP. Ikuti penerbitan sertifikat Coolify dan, bila menggunakan Cloudflare, gunakan Full (strict) setelah origin memiliki sertifikat valid.
+3. Pada Environment Variables resource yang sama, isi:
+
+   ```dotenv
+   APP_URL=https://hakordiabedasrun.bandungkab.go.id
+   TURNSTILE_HOSTNAME=hakordiabedasrun.bandungkab.go.id
+   ```
+
+   Compose meneruskan kedua nilai ke app/worker/scheduler melalui environment bersama. Pertahankan APP_KEY, NIK_HMAC_KEY, kredensial DB/Redis serta volume lama. SESSION_DOMAIN tidak diisi pada Compose saat ini sehingga cookie terbatas pada host aktif; jangan membuat cookie bersama untuk seluruh bandungkab.go.id. Jika konfigurasi di server sudah dikustomisasi, hapus domain cookie lama. Bila ASSET_URL pernah ditambahkan pada konfigurasi kustom, hapus override domain lama atau sesuaikan ke domain baru.
+4. Pada Cloudflare → Turnstile → widget yang dipakai → Settings → Hostname Management, tambahkan **hakordiabedasrun.bandungkab.go.id** tanpa https/path. Site key dan secret yang sama dapat dipertahankan untuk widget yang sama. Verifikasi server aplikasi membandingkan hostname secara persis dengan TURNSTILE_HOSTNAME, sehingga domain lama sebaiknya tidak lagi melayani formulir setelah perpindahan.
+5. Simpan dan Redeploy resource yang sama agar environment baru dipakai seluruh container PHP. Jika pernah membuat cache konfigurasi, hapus/bangun ulang cache pada setiap container PHP sesuai prosedur deployment (bukan hanya app). Dockerfile repo tidak membuat config cache. Jangan reset database atau membuat ulang kunci/admin.
+6. Periksa HTTPS, URL CSS/JS, login admin, Turnstile/pengiriman formulir, Cek Tiket dan tautan Undangan yang disalin ulang. Login dan reservasi berbasis sesi tidak ikut berpindah antardomain: lakukan perpindahan saat tidak ada pengisian Umum aktif. Tiket/QR dan token Undangan di database tetap sama; QR berisi token acak, bukan URL domain.
+7. Setelah domain baru berfungsi, arahkan GET/HEAD pada domain lama ke domain baru dengan mempertahankan path/query untuk tautan tiket/Undangan yang sudah dibagikan. Pertahankan DNS/HTTPS domain lama selama masa transisi dan gunakan redirect sementara sebelum menetapkan permanen. Jangan redirect POST formulir yang sedang berjalan atau membagikan token pribadi dalam dokumentasi/log.
+
+Dokumentasi resmi: [domain Docker Compose Coolify](https://coolify.io/docs/applications/builds/docker-compose), [hostname Turnstile](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/).
+
+Pemeriksaan agen 9 November 2026: DNS publik A/AAAA merespons dengan alamat edge Cloudflare; origin, akses dashboard DNS/Coolify, sertifikat dan perpindahan trafik belum diverifikasi atau diubah. Tidak memakai kredensial VPS lama.
 
 ### Mixed content setelah TLS dihentikan di proxy
 
-Jika halaman HTTPS memanggil CSS/JavaScript build melalui HTTP, pastikan APP_URL pada Environment Variables Coolify bernilai `https://hakordiabedasrun2026.noeronlabs.cloud` dan TRUSTED_PROXIES berisi IP/CIDR proxy yang benar-benar menghubungi Nginx, bukan IP contoh. Periksa nilai runtime melalui terminal app dengan `printenv APP_URL TRUSTED_PROXIES` tanpa mencetak environment lengkap. Cloudflare tetap memakai Full (strict) dengan sertifikat origin valid.
+Jika halaman HTTPS memanggil CSS/JavaScript build melalui HTTP, pastikan APP_URL pada Environment Variables Coolify bernilai `https://hakordiabedasrun.bandungkab.go.id` dan TRUSTED_PROXIES berisi IP/CIDR proxy yang benar-benar menghubungi Nginx, bukan IP contoh. Periksa nilai runtime melalui terminal app dengan `printenv APP_URL TRUSTED_PROXIES` tanpa mencetak environment lengkap. Cloudflare tetap memakai Full (strict) dengan sertifikat origin valid.
 
 AppServiceProvider kini memastikan URL hasil generator Laravel (termasuk tag Vite dan redirect) memakai HTTPS bila environment production dan skema APP_URL adalah https. HTTP lokal tetap bekerja; tidak menambahkan trust wildcard atau menganggap header proxy dari semua pengirim tepercaya. Pengaturan proxy tetap perlu benar untuk IP pengunjung, pemeriksaan request secure dan rate limiting. Ini tidak menggantikan sertifikat HTTPS pada Coolify.
 

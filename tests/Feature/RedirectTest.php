@@ -15,7 +15,7 @@ class RedirectTest extends TestCase
     public function test_logged_in_staff_reenter_their_panel_from_footer_login_link(): void
     {
         $this->get('/masuk')->assertOk();
-        foreach (['admin'=>'/panel', 'race_pack'=>'/petugas/race-pack', 'booth'=>'/petugas/booth'] as $role=>$destination) {
+        foreach (['admin'=>'/panel', 'race_pack'=>'/petugas/race-pack/dashboard', 'booth'=>'/petugas/booth'] as $role=>$destination) {
             $this->actingAs(User::factory()->create(['role'=>$role, 'active'=>true]));
             $this->get('/masuk')->assertRedirect('/panel');
             $this->get('/panel')->assertStatus($role==='admin' ? 200 : 302);

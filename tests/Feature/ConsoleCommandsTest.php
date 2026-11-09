@@ -92,5 +92,7 @@ class ConsoleCommandsTest extends TestCase
         $this->assertDatabaseHas('participant_types', ['code' => 'public', 'name' => 'Umum']);
         $this->assertDatabaseHas('participant_types', ['code' => 'internal', 'name' => 'Undangan']);
         $this->assertDatabaseCount('event_settings', 1);
+        $defaults = require config_path('event_defaults.php');
+        $this->assertSame($defaults, \App\Models\EventSetting::findOrFail(1)->only(array_keys($defaults)));
     }
 }

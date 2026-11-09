@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Allocation;
+use App\Models\Batch;
 use App\Models\EventSetting;
 use App\Models\Identity;
 use App\Models\Institution;
@@ -45,10 +46,13 @@ class RegistrationController extends Controller
         }
         $invitation = $invited ? ($hold?->invitation_id ? Invitation::findOrFail($hold->invitation_id) : $service->invitation($r->session()->get('invitation_grant'))) : null;
         $now = Registration::time();
-        $accepting = $invitation && $invitation->active && $invitation->batch_id !== null && $invitation->expires_at > $now;
+        $batch = $invitation ? Batch::find($invitation->batch_id) : null;
+        $batchAvailable = $batch && in_array($batch->status, ['scheduled', 'open']) && $batch->closes_at > $now;
+        $accepting = $invitation && $invitation->active && $batchAvailable && $invitation->expires_at > $now;
         $message = ! $invitation ? 'Tautan Undangan tidak valid. Buka tautan yang diberikan panitia.'
             : (! $invitation->active ? 'Undangan dinonaktifkan. Hubungi panitia untuk reservasi baru.'
-                : ($invitation->expires_at <= $now ? 'Masa berlaku Undangan sudah berakhir.' : null));
+                : (! $batchAvailable ? 'Batch Undangan belum tersedia, sudah ditutup, atau telah berakhir.'
+                    : ($invitation->expires_at <= $now ? 'Masa berlaku Undangan sudah berakhir.' : null)));
 
         $completed = Ticket::where('reservation_id', $r->session()->get('reservation_id'))->first();
         if ($completed) {

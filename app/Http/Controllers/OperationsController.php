@@ -2,15 +2,48 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
+use App\Models\Audit;
+use App\Models\Batch;
 use App\Models\Booth;
 use App\Models\BoothEntry;
+use App\Models\Pickup;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Services\Operations;
+use App\Services\RacePackReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class OperationsController extends Controller
 {
+    public function dashboard(Request $r, RacePackReport $report)
+    {
+        $filters = $report->filters($r);
+
+        return Inertia::render('RacePackDashboard', [
+            'summary' => fn () => $report->summary($filters),
+            'participants' => fn () => $report->participants($filters, $r->user()->id)->paginate(30)->appends($filters)->through(fn ($row) => $report->row($row)),
+            'filters' => $filters,
+            'batches' => fn () => Batch::orderByDesc('id')->get(['id', 'name']),
+            'activities' => fn () => Activity::all(['id', 'name']),
+            'staff' => fn () => User::where(fn ($q) => $q->where('active', true)->whereIn('role', ['admin', 'race_pack']))
+                ->orWhereIn('id', Pickup::whereNull('revoked_at')->select('user_id'))->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function racePackDetail(Request $r, string $id, RacePackReport $report)
+    {
+        $filters = $report->filters($r);
+        $context = $r->validate(['page' => 'nullable|integer|min:1']);
+        $record = $report->participants([], $r->user()->id)->addSelect('p.staff_note as note_cipher')->where('t.id', $id)->first();
+        abort_unless($record, 404);
+        Audit::create(['user_id' => $r->user()->id, 'action' => 'race_pack.viewed', 'subject' => $id]);
+        $query = http_build_query([...$filters, 'page' => $context['page'] ?? null]);
+
+        return Inertia::render('RacePackDetail', ['participant' => $report->row($record, true), 'back_url' => '/petugas/race-pack/dashboard'.($query ? '?'.$query : '')]);
+    }
+
     public function racePack()
     {
         return Inertia::render('RacePack');

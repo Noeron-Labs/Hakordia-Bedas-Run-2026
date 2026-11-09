@@ -2,6 +2,17 @@
 
 ## Belum dirilis
 
+- Perluas pembatalan tiket valid ke peserta Umum melalui Detail Peserta admin. Aturan alasan, konfirmasi, larangan setelah pengambilan race pack, pengembalian kuota, audit dan perlindungan BIB tetap sama dengan Undangan.
+
+- Jadikan Informasi Acara dan 10 FAQ panitia saat ini sebagai default instalasi/reset baru, termasuk durasi Umum 3 menit dan ukuran XS–5XL. Pengaturan khusus database yang sudah berjalan tetap dipertahankan.
+
+- Ubah nama kategori menjadi Fun Run 5K dan Inclusive Walk 2K di aplikasi, master kategori, serta teks informasi publik, tanpa mengubah ID/BIB/QR.
+
+- Masa berlaku undangan kelompok/pribadi otomatis mengikuti penutupan batch, termasuk saat jadwal diubah. Hapus input tanggal tersendiri dan siapkan migrasi penyesuaian tautan lama.
+
+- Tambahkan dashboard petugas race pack dengan rekap jersey per ukuran, progres pengambilan, daftar/detail penerima, filter otomatis serta pencatatan akses detail. Login petugas menuju dashboard; scanner tetap terpisah.
+- Sembunyikan pilihan Tiket lama dari filter validasi Peserta & Ekspor tanpa menghapus data.
+
 - Tambahkan badge Dibatalkan pada daftar peserta dan filter Status pembatalan yang langsung memperbarui tabel serta hasil ekspor Excel.
 - Ubah penanda jalur peserta pada kategori 5K/2K/Integrity Parade menjadi tipografi sporty dengan aksen lintasan. Sertakan laporan uji beban production 7 November 2026 beserta batas hasilnya.
 

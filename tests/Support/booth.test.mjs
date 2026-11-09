@@ -16,7 +16,7 @@ const {default:Booth}=await import(url(compiled)),hooks=await import(hooksUrl),u
 function find(tree,predicate){if(!tree||typeof tree!=='object')return null;if(Array.isArray(tree))return tree.map(t=>find(t,predicate)).find(Boolean)??null;return predicate(tree)?tree:find(tree.props?.children,predicate)}
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
 const empty={current:null,entries:[]};
-const participant={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'F5 50001',activity:'BEDAS RUN 5K',status:'showing'};
+const participant={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'F5 50001',activity:'Fun Run 5K',status:'showing'};
 const showing={current:participant,entries:[participant]};
 function setup(){hooks.reset();const t={};t.render=()=>{hooks.render();return Booth({booths:[{id:1,name:'Booth satu'},{id:2,name:'Booth dua'}]})};t.scan=code=>find(t.render(),n=>n.type?.name==='Scanner').props.onScan(code);t.control=()=>find(t.render(),n=>n.type==='button'&&n.props.children==='Poster Utama').props.onClick();return t}
 

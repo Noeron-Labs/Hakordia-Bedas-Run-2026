@@ -54,7 +54,7 @@ const source = await readFile(new URL('../../resources/js/Pages/Register.tsx', i
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext } }).outputText
     .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(stubs[name] || pathToFileURL(require.resolve(name)).href)}`);
 const { default: Register } = await import(dataUrl(compiled));
-const props = { event_date: '2026-12-12', name_policy: {}, public_institution: { name: 'Umum/Perorangan' }, options: [{ id: 1, batch: 'Batch Sintetis', activity: 'BEDAS RUN 5K', participant_type: 'Umum', state: 'open' }], institutions: [], settings: { jersey_sizes: ['M'], reservation_minutes: 10 }, reservation: null, consent: [], local_bypass: true, server_time: new Date().toISOString() };
+const props = { event_date: '2026-12-12', name_policy: {}, public_institution: { name: 'Umum/Perorangan' }, options: [{ id: 1, batch: 'Batch Sintetis', activity: 'Fun Run 5K', participant_type: 'Umum', state: 'open' }], institutions: [], settings: { jersey_sizes: ['M'], reservation_minutes: 10 }, reservation: null, consent: [], local_bypass: true, server_time: new Date().toISOString() };
 const render = extra => renderToStaticMarkup(createElement(Register, { ...props, ...extra }));
 const { setErrors } = await import(stubs['@inertiajs/react']);
 
@@ -70,7 +70,7 @@ for (const invitation of [null, { name: 'Undangan Sintetis', institution_id: nul
         assert.doesNotMatch(html, /Pendaftaran belum siap/);
         if (invitation) { assert.match(html, /role="combobox"/); assert.doesNotMatch(html, /Ketik nama instansi Anda/); }
         else {
-            assert.doesNotMatch(html, /Kategori: BEDAS RUN 5K|Instansi: Umum\/Perorangan|Kategori dan instansi peserta Umum ditentukan otomatis/);
+            assert.doesNotMatch(html, /Kategori: Fun Run 5K|Instansi: Umum\/Perorangan|Kategori dan instansi peserta Umum ditentukan otomatis/);
             assert.doesNotMatch(html, /<input[^>]*maxLength="150"/);
         }
     });
@@ -153,7 +153,7 @@ test('cek tiket hanya meminta NIK dan tidak memperlihatkan QR untuk pengajuan pe
         assert.doesNotMatch(html, /Kode akses|Perbaiki Data|ticket-qr|Unduh Tiket PNG/);
         assert.match(html, result.status === 'pending' ? /Menunggu validasi admin/ : /Persyaratan tidak terpenuhi/);
     }
-    const html = check({status: 'valid', access: 'synthetic-token', ticket: {name: 'Peserta Sintetis', bib: 'M5 520001', activity: 'BEDAS RUN 5K', status: 'valid'}});
+    const html = check({status: 'valid', access: 'synthetic-token', ticket: {name: 'Peserta Sintetis', bib: 'M5 520001', activity: 'Fun Run 5K', status: 'valid'}});
     assert.match(html, /Valid · Data sudah disetujui admin/);
     assert.match(html, /M5 520001/);
     assert.match(html, /src="\/tiket\/synthetic-token\/qr"/);
@@ -166,7 +166,7 @@ test('bukti pengajuan tanpa tiket mengarahkan peserta ke halaman Cek Tiket', () 
     assert.doesNotMatch(html, /ticket-qr|Lihat Tiket|Unduh Tiket/);
 });
 test('cek tiket paket menampilkan dua kartu, QR dan unduhan terpisah hanya saat Valid', () => {
-    const primary = {access: 'synthetic-main', ticket: {name: 'Peserta Utama Sintetis', bib: 'M2 530001', activity: 'INCLUSIVE RUN 2K', status: 'valid'}};
+    const primary = {access: 'synthetic-main', ticket: {name: 'Peserta Utama Sintetis', bib: 'M2 530001', activity: 'Inclusive Walk 2K', status: 'valid'}};
     const companion = {access: 'synthetic-companion', ticket: {...primary.ticket, name: 'Pendamping Sintetis', bib: 'F2 530002'}};
     const html = check({status: 'valid', ...primary, companion});
     for (const text of ['Tiket Peserta Utama', 'Tiket Pendamping', primary.ticket.name, companion.ticket.name, 'M2 530001', 'F2 530002']) assert.ok(html.includes(text), text);

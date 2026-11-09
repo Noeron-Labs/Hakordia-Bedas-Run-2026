@@ -95,7 +95,7 @@ test('peta rute memakai gambar resmi utuh dan menyediakan ukuran penuh untuk mob
     assert.match(image, /srcSet="[^"]*rute-layout-5k-800.webp 800w[^"]*rute-layout-5k-2560.webp 2560w"/);
     assert.match(image, /sizes="\(max-width: 700px\) calc\(100vw - 34px\)/);
     assert.doesNotMatch(image, /(?:src|srcSet)="[^"]*rute-layout-5k\.webp/);
-    assert.match(image, /alt="Peta rute HAKORDIA BEDAS RUN 5K/);
+    assert.match(image, /alt="Peta rute Fun Run 5K/);
     assert.match(image, /width="6188" height="3375"/);
     assert.match(image, /loading="lazy" decoding="async"/);
     const links = [...section.matchAll(/<a[^>]*>/g)].map(match => match[0]);

@@ -226,7 +226,7 @@ export default function Admin(p: Props) {
                     {tab === "participant_types" && (
                         <Notice>
                             Jenis peserta tetap: Umum dan Undangan. Umum hanya
-                            untuk BEDAS RUN 5K; Undangan dapat memilih ketiga
+                            untuk Fun Run 5K; Undangan dapat memilih ketiga
                             kategori. Atur kuota per batch, jenis peserta, dan
                             kategori di Alokasi Kuota.
                         </Notice>
@@ -687,9 +687,9 @@ export default function Admin(p: Props) {
                                         <strong>{editing.row?.name}</strong>
                                     </p>
                                     <Notice>
-                                        Umum hanya dapat memilih BEDAS RUN 5K
+                                        Umum hanya dapat memilih Fun Run 5K
                                         dengan instansi otomatis. Undangan dapat
-                                        memilih BEDAS RUN 5K, INCLUSIVE RUN 2K,
+                                        memilih Fun Run 5K, Inclusive Walk 2K,
                                         dan Integrity Parade. Ketersediaan
                                         pendaftaran mengikuti batch dan kuota
                                         masing-masing kategori.

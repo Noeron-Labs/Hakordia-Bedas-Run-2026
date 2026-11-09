@@ -114,7 +114,7 @@ class PublicRegistrationTest extends TestCase
         EventSetting::findOrFail(1)->update(['public_institution_id' => $new->id]);
         $this->withSession(['registration_owner' => 'legacy'])->get('/daftar')->assertInertia(fn (Assert $page) => $page
             ->has('options', 1)->where('options.0.id', $public->id)->where('reservation_option.id', $legacy->id)
-            ->where('reservation_option.activity', 'INCLUSIVE RUN 2K')->where('institutions.0.id', $old->id));
+            ->where('reservation_option.activity', 'Inclusive Walk 2K')->where('institutions.0.id', $old->id));
         $this->assertSame($hold->id, $service->reserve($this->input($old, $legacy), 'legacy')->id);
         $this->assertSame($before, $hold->fresh()->getRawOriginal());
         $ticket = $this->issue($service, $hold->id, 'legacy', $this->answers());
@@ -153,6 +153,7 @@ class PublicRegistrationTest extends TestCase
         $this->assertSame([1, 2, 3], ParticipantType::where('code', 'internal')->firstOrFail()->activity_ids);
         $faqs = EventSetting::findOrFail(1)->faqs;
         $this->assertSame('Konten panitia tidak diubah.', $faqs[5]['answer']);
+        // Kasus ini mengulang migrasi lama; penggantian nama terbaru diuji terpisah.
         $this->assertStringContainsString('Umum hanya dapat mendaftar BEDAS RUN 5K', $faqs[1]['answer']);
         $this->assertSame($ticket->id, $this->issue($service, $hold->id, 'old', $this->answers())->id);
     }

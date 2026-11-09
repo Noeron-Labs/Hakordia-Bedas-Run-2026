@@ -185,7 +185,7 @@ class Registration
             }
             if ($type->code === 'public') {
                 if ($a->activity_id !== 1) {
-                    self::fail('Peserta Umum hanya dapat mendaftar BEDAS RUN 5K.');
+                    self::fail('Peserta Umum hanya dapat mendaftar Fun Run 5K.');
                 }
             }
             if (! in_array($b->status, ['open', 'scheduled']) || $now < $b->opens_at || $now >= $b->closes_at) {
@@ -476,7 +476,7 @@ class Registration
         });
     }
 
-    public function cancelInvitation(string $id, User $admin, string $reason): void
+    public function cancelTicket(string $id, User $admin, string $reason): void
     {
         abort_unless($admin->active && $admin->role === 'admin', 403);
         $reason = trim($reason);
@@ -487,9 +487,6 @@ class Registration
             $ticket = Ticket::findOrFail($id);
             // Lock tiket yang sama dengan serah terima; salah satu operasi harus selesai lebih dahulu.
             $members = $ticket->package()->orderBy('id')->lockForUpdate()->get();
-            if (Allocation::whereIn('id', $members->pluck('allocation_id'))->where('lane', '!=', 'internal')->exists()) {
-                self::fail('Pembatalan ini hanya tersedia untuk peserta Undangan.');
-            }
             if (Pickup::whereIn('ticket_id', $members->modelKeys())->exists()) {
                 self::fail('Pendaftaran tidak dapat dibatalkan karena race pack peserta atau pendamping sudah diambil.');
             }

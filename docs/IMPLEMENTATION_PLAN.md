@@ -958,3 +958,97 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 
 - [x] Pengguna meminta push ke origin/main untuk dideploy sendiri. Remote dikonfirmasi ke Noeron-Labs/Hakordia-Bedas-Run-2026; fetch sebelum commit menunjukkan main lokal/remote sama pada e2bf36c. Sertakan revisi lokal yang telah dikerjakan dan perubahan pengguna, turunan BIB publik, tes dan dokumentasi; master aset, .env, file privat, PDF laporan output dan skrip sementara tetap diabaikan Git.
 - [x] Build terbaru filter pembatalan telah lulus. Tidak membuka browser atau menjalankan ulang tes fungsional, mengikuti batas pemeriksaan pengguna. Tidak melakukan deployment.
+
+
+## Pilihan filter validasi — 8 November 2026
+
+- [x] Hapus pilihan Tiket lama dari opsi filter Status validasi Peserta & Ekspor yang dikirim server. Pilihan tersisa Semua/Menunggu/Valid/Ditolak. Sesuaikan fixture frontend; pemetaan data lama tetap tersedia untuk detail/Excel agar tidak memutus data sebelum pengguna menghapus dummy. Tidak menghapus data atau mengubah hasil default daftar.
+- [x] Build produksi dan diff check lulus.
+- [ ] Tidak membuka browser atau menjalankan tes fungsional sesuai batas pemeriksaan pengguna. Belum commit, push atau deploy.
+
+
+## Dashboard petugas race pack — 9 November 2026
+
+- [x] Tambahkan `/petugas/race-pack/dashboard` dan detail operasional `/petugas/race-pack/peserta/{id}` khusus admin/race_pack aktif, rate limit 120/menit, respons privat/no-store. `/panel` mengarahkan race_pack ke dashboard; sidebar memisahkan Dashboard dan Scan, menyorot detail pada dashboard. Scanner/kamera/konfirmasi pengambilan tidak diubah. Perubahan footer Unduh Dokumen milik pengguna dipertahankan.
+- [x] RacePackReport memakai query tiket valid + pengambilan aktif, tanpa membaca private_data tiket/identitas. Agregat per ukuran menghasilkan total, diserahkan, belum diserahkan dan pengambilan hari ini dengan batas WIB eksplisit/ISO berzona. Sertakan ukuran pengaturan nol dan ukuran historis. Tiket batal/pending tidak dihitung; koreksi kembali belum diambil. Tidak ada perubahan database atau migrasi.
+- [x] Global scope jalur/batch/kategori diterapkan pada rekap dan daftar. Pencarian nama/BIB, status, metode dan petugas/Pengambilan saya hanya pada daftar; urutan pengambilan terbaru lalu nama/ID dan pagination 30. Data wakil didekripsi hanya untuk nama penerima di daftar; WhatsApp/catatan hanya pada detail teraudit race_pack.viewed. Tidak mengirim NIK, kontak peserta, alamat, kesehatan, berkas atau token. Koreksi tetap admin saja.
+- [x] Dashboard responsif hijau/kuning memakai komponen/gaya yang sudah ada: kartu indikator, tabel jersey, progres dan daftar penerima, CTA Mulai Scan/Perbarui Data. useAutomaticFilters menjaga debounce 400 ms, select langsung, request cancellation, navigasi/loading/error/retry, reset halaman 1 dan filter pada pagination/detail/kembali. Tidak menambah polling, dependensi atau stok fisik.
+- [x] Siapkan tiga tes PHP untuk agregat/koreksi/hari WIB/ukuran historis, privasi daftar/detail/audit, filter/scope dan izin/redirect; tiga tes render frontend untuk tampilan/keadaan kosong/detail. Sesuaikan tes redirect petugas ke dashboard.
+- [x] TypeScript, build produksi, sintaks PHP terkait dan diff check lulus.
+- [ ] Sesuai batas pemeriksaan pengguna, tes fungsional PostgreSQL/frontend dan browser tidak dijalankan. Tidak mengklaim hasil agregat/otorisasi runtime sudah teruji; pengguna melanjutkan uji tampilan/operasional. Belum commit, push atau deploy.
+
+
+## Scroll ke hasil scan race pack mobile — 9 November 2026
+
+- [x] Scan berhasil pada viewport hingga 760 px menggulir panel data tiket ke awal layar dengan jarak 16 px. Gunakan ref DOM dan satu requestAnimationFrame setelah respons server, tanpa timer atau perubahan halaman/fokus. Reduced motion memakai auto; desktop dan scan gagal tetap pada posisi semula. Konfirmasi/koreksi tidak memicu scroll otomatis tambahan. Scanner continuous tetap terpasang; kamera tidak ditutup.
+- [x] Siapkan tes callback untuk mobile/desktop, scan gagal, reduced motion, panel yang sudah dilepas dan mode continuous. Perbaiki mock useRef agar masing-masing ref independen.
+- [x] TypeScript, build produksi dan diff check lulus.
+- [ ] Tidak membuka browser atau menjalankan tes fungsional sesuai preferensi pengguna. Belum commit, push atau deploy.
+
+
+## Masa berlaku Undangan mengikuti batch — 9 November 2026
+
+- [x] Hapus datetime-local Berlaku sampai dan expires_at pada state/payload pembuatan/ubah/nonaktifkan undangan kelompok. Tampilkan Berlaku hingga (WIB) dari closes_at batch yang dipilih beserta keterangan otomatis. Draf pribadi tetap tanpa isian expiry tersendiri.
+- [x] Server mengisi expires_at dari batch di dalam lock kapasitas; nilai expiry payload klien lama diabaikan. Perubahan jadwal batch memperbarui semua tautan, menggantikan sinkronisasi yang sebelumnya hanya untuk draf baru tanpa allocation_id. Perpendekan/perpanjangan jadwal tidak mengganti token, jawaban, BIB, atau status aktif.
+- [x] Halaman peserta memeriksa status/jadwal batch agar batch ditutup/draf/berakhir tidak ditampilkan menerima kiriman. Daftar kelompok dan draf menandai batch ditutup. Validasi submit server melalui jadwal batch yang sudah ada tetap atomik; persetujuan pengajuan menunggu/tiket terbit tidak bergantung pada masa berlaku tautan. Hold lama tidak diubah.
+- [x] Siapkan migration 2026_11_09_000019_follow_batch_deadlines_for_invitations: lock event_settings dan satu UPDATE join batches untuk menyamakan tanggal lama secara idempoten. Hanya expires_at/updated_at berubah; token, aktif/nonaktif, BIB/data pribadi tidak ditulis ulang. Down tidak mengembalikan batas kustom lama (ikuti pola migration kebijakan sebelumnya); pemulihan memakai backup.
+- [x] Siapkan empat tes PHP untuk simpan tanpa tanggal/payload lama, perpanjangan-perpendekan kelompok/draf lama, backfill idempoten dan token/privasi, batch ditutup versus persetujuan pending/tiket. Sesuaikan tes admin Undangan agar tanggal mengikuti batch.
+- [x] TypeScript, build produksi, pemeriksaan sintaks PHP terkait dan diff check lulus.
+- [ ] Migrasi belum dijalankan pada database aplikasi; jalankan php artisan migrate (production: --force) melalui prosedur deploy biasa agar tautan lama ikut disesuaikan. Tes fungsional/database dan browser tidak dijalankan, mengikuti preferensi pengguna. Belum commit, push atau deploy.
+
+
+## Posisi ikon hasil tiket — 9 November 2026
+
+- [x] Ikon SVG pada ticket-success memakai display block dan margin horizontal auto agar terpusat di atas judul pada Cek Tiket, halaman tiket langsung, serta tiket utama/pendamping. Pertahankan ukuran/warna/jarak bawah. Hanya CSS; tidak mengubah data atau alur tiket.
+- [x] Build produksi dan diff check lulus.
+- [ ] Tidak membuka browser sesuai preferensi pengguna; belum push/deploy.
+
+
+## Jarak instansi dan NIK Undangan — 9 November 2026
+
+- [x] Beri margin bawah 20 px pada pembungkus InstitutionField khusus registration-main, sama dengan field standar. Dropdown pencarian internal memang memakai margin nol; jarak kini ditangani pembungkusnya tanpa mengubah formulir admin atau menggandakan jarak instansi readonly. Berlaku desktop/mobile.
+- [x] Build produksi dan diff check lulus.
+- [ ] Tidak membuka browser sesuai preferensi pengguna; belum push/deploy.
+
+
+## Penamaan kategori — 9 November 2026
+
+- [x] Ganti nama kategori BEDAS RUN 5K menjadi Fun Run 5K dan INCLUSIVE RUN 2K menjadi Inclusive Walk 2K. Perbarui pesan server, keterangan admin, heading/alt landing, label rute, fixture/ekspektasi tes dan dokumentasi aktif (brief/README/AGENTS). Header kegiatan 5K menampilkan FUN RUN di samping angka 5K; label aksesibel lengkap tersedia pada kedua heading. Identitas acara/aset resmi tidak diubah.
+- [x] Siapkan migration 000020: kunci event_settings dalam transaksi, ubah nama activities ID 1/2, ganti penyebutan kategori lama di FAQ (pertanyaan/jawaban), pengumuman dan informasi race pack tanpa menghapus naskah lain. Semua query formulir/tiket/scanner/display/dashboard/detail/Excel membaca master yang sama. ID 3/Parade, ID/alokasi/kuota, BIB, QR/token dan data peserta tetap. Tidak mengubah migrasi historis; down tidak memulihkan istilah lama.
+- [x] Siapkan dua tes PHP untuk label lintas opsi/tiket/scanner/dashboard/daftar/Excel dan migrasi idempoten yang mempertahankan data operasional serta isi FAQ. Tes khusus migrasi lama mempertahankan satu ekspektasi istilah lama sesuai fase yang diuji.
+- [x] TypeScript, build produksi, sintaks migration/tes PHP terkait dan diff check lulus; pemeriksaan referensi tidak menemukan nama kategori lama di app/resources/README/AGENTS.
+- [ ] Migration 000020 belum dijalankan pada database aplikasi; jalankan php artisan migrate melalui prosedur biasa agar data lama dan baru menampilkan nama yang sama. Tes fungsional dan browser tidak dijalankan sesuai preferensi pengguna. Belum push/deploy.
+
+
+## Default Informasi Acara dan FAQ — 9 November 2026
+
+- [x] Baca hanya pengaturan publik yang diminta dari database aplikasi; salin persis ke config/event_defaults.php: 10 FAQ, 9 ukuran XS–5XL, durasi Umum 3 menit, race pack Umum 10 Desember dan Undangan 9 Desember 2026, pengumuman/kontak kosong. Tidak mengambil peserta, akun, batch/kuota, kunci atau data privat. Konten tetap dapat diedit admin.
+- [x] Siapkan migration 000021 yang mengenali baseline historis utuh sesudah migrasi 000020 melalui seluruh nilai pengaturan serta fingerprint FAQ. Penggantian dalam transaksi/lock yang sama; data khusus termasuk FAQ kosong dipertahankan. Down tidak menimpa konten panitia. Instalasi baru/migrate:fresh/database:reset memperoleh default otomatis, tanpa mengubah migration historis atau menambahkan seeder duplikat. Expiry hold lama tidak ditulis ulang.
+- [x] Siapkan tes default instalasi/reset, migrasi idempoten dan pelestarian edit/FAQ kosong; fixture durasi historis dan skenario pengosongan jadwal dibuat eksplisit. Perbarui acuan default durasi dalam AGENTS/brief/README.
+- [x] Salinan config dibandingkan identik dengan snapshot pengaturan publik; fingerprint baseline dihitung ulang dari migrasi historis dan cocok tanpa akses database. Pint pada file baru, sintaks PHP serta build produksi lulus.
+- [ ] Migration 000021 belum dijalankan pada database aplikasi. Tidak melakukan reset atau perubahan data aktif. Tes fungsional/database dan browser tidak dijalankan sesuai preferensi pengguna; belum commit, push atau deploy.
+
+
+## Pembatalan peserta Umum — 9 November 2026
+
+- [x] Perluas pembatalan admin pada tiket valid ke Umum; gunakan cancelTicket dan alur transaksi/lock kapasitas serta lock tiket yang sama. Hapus batas internal pada service dan tampilkan panel pada semua detail yang sudah memiliki tiket. Endpoint/izin admin aktif, alasan 5–1.000 karakter, konfirmasi, filter/konteks kembali dan audit tetap. Label panel/flash menjadi Pembatalan Pendaftaran.
+- [x] Kuota berasal dari hitungan tiket valid sehingga pembatalan/retry melepas satu slot tepat sekali. Reservasi converted, BIB terbit, status pengajuan historis dan token tetap disimpan; QR/unduhan/scanner mengikuti status cancelled yang sudah tersedia. NIK peserta batal tetap tidak dapat mengirim pendaftaran ulang. Riwayat pickup termasuk hasil koreksi memblokir pembatalan; Undangan tetap membatalkan seluruh paket. Tanpa migration/data reset.
+- [x] Siapkan dua regresi PHP Umum untuk slot terakhir/retry/BIB/QR dan blokir setelah pickup/koreksi; sesuaikan ekspektasi detail Umum/otorisasi. Tambahkan skenario concurrency PostgreSQL pembatalan Umum ganda versus perebutan slot dan rendering panel satu peserta. Sesuaikan nama operasi worker/tes Undangan ke cancelTicket.
+- [x] TypeScript, build produksi, sintaks PHP/JS terkait dan diff check lulus.
+- [ ] Tidak membuka browser atau menjalankan tes fungsional/database sesuai preferensi pengguna; batas concurrency/operasional baru belum diverifikasi runtime. Belum commit/push/deploy.
+
+
+## Domain resmi baru — 9 November 2026
+
+- [x] Ubah acuan production README/DEPLOYMENT/brief ke https://hakordiabedasrun.bandungkab.go.id. Periksa compose.yaml: web menerima HTTP port 80; APP_URL dan TURNSTILE_HOSTNAME diteruskan ke app/worker/scheduler. FormProtection memvalidasi hostname persis; URL Undangan dibuat dari generator Laravel, QR tiket berisi token tanpa domain. Tidak perlu hardcode domain, perubahan source aplikasi, migration atau pengubahan .env lokal. Laporan load test domain lama tetap historis.
+- [x] Verifikasi dokumentasi resmi Coolify dan Cloudflare Turnstile; tulis urutan DNS pengelola bandungkab.go.id, domain web:80/HTTPS, environment, widget, redeploy, pemeriksaan aset/formulir/login dan redirect GET/HEAD domain lama dengan path/query tetap. Pertahankan data/kunci/volume; sesi lintas domain tidak berpindah.
+- [x] DNS publik A/AAAA merespons alamat edge Cloudflare. Hasil tersebut tidak membuktikan target origin VPS. Diff check dokumentasi lulus; build tidak diulang karena hanya dokumentasi berubah.
+- [ ] DNS/Coolify/Turnstile server belum diubah; sertifikat/HTTP runtime/domain baru dan alur formulir belum diuji. Tidak memakai VPS credential lama, tidak push/deploy. Pengguna menerapkan langkah pada resource production yang sama.
+
+
+## Persiapan push GitHub — 9 November 2026
+
+- [x] Pengguna meminta push agar dapat deploy sendiri. Remote origin dikonfirmasi Noeron-Labs/Hakordia-Bedas-Run-2026; fetch menunjukkan main lokal/remote sama pada bf3b464 sebelum commit. Sertakan seluruh revisi lokal yang diminta, perubahan dokumen/footer milik pengguna, tes dan dokumentasi. Tidak membuat tag/Release baru tanpa permintaan versi.
+- [x] TypeScript/build produksi terakhir lulus pada source aplikasi yang dikirim; setelah itu hanya dokumentasi berubah. Sintaks seluruh 27 file PHP yang berubah/baru dan diff check lulus. Daftar kandidat tidak menyertakan .env, dump database atau upload privat; master aset/bundle/output tetap diabaikan Git. Tidak menjalankan tes fungsional/browser sesuai preferensi pengguna; CI otomatis memiliki pemeriksaan sendiri dan hasilnya perlu dilihat sebelum deploy.
+- [x] Rilis membawa migration 000019 (expiry Undangan mengikuti batch), 000020 (nama kategori), 000021 (default informasi/FAQ). Saat upgrade gunakan backup dan php artisan migrate --force pada container app; jangan database:reset. Konfigurasi DNS/Coolify/Turnstile domain baru tetap diterapkan pengguna, dengan data/kunci/volume yang sama.
+- [ ] Deployment production dan verifikasi operasional dilakukan pengguna.

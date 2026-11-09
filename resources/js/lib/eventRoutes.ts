@@ -7,6 +7,6 @@ const previews = (route: '5k' | '2k') => ({
 });
 
 export const eventRoutes = {
-    "5k": { label: "HAKORDIA BEDAS RUN 5K", distance: "± 5km", image: "/assets/rute-layout-5k.webp", ...previews("5k"), url: runningRouteUrl },
-    "2k": { label: "INCLUSIVE WALK 2K & INTEGRITY PARADE", distance: "± 2km", image: "/assets/rute-layout-2k.webp", ...previews("2k"), url: walkingRouteUrl },
+    "5k": { label: "Fun Run 5K", distance: "± 5km", image: "/assets/rute-layout-5k.webp", ...previews("5k"), url: runningRouteUrl },
+    "2k": { label: "Inclusive Walk 2K & Integrity Parade", distance: "± 2km", image: "/assets/rute-layout-2k.webp", ...previews("2k"), url: walkingRouteUrl },
 } as const;

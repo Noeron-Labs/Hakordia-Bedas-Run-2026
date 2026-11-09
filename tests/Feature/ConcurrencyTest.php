@@ -63,7 +63,7 @@ class ConcurrencyTest extends TestCase
         $s = app(Registration::class);
         $submission = $s->submitInvitation([...$this->input($i, $a), ...$this->answers()], 'owner', $grant);
         $ticket = $s->approve($submission->id, $this->reviewer());
-        $cancel = ['cancelInvitation', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]];
+        $cancel = ['cancelTicket', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]];
         $results = $this->race([$cancel, $cancel,
             ['reserve', ['input' => $this->input($i, $a, 2), 'owner' => 'other-2', 'grant' => $grant]],
             ['reserve', ['input' => $this->input($i, $a, 3), 'owner' => 'other-3', 'grant' => $grant]],
@@ -83,6 +83,31 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(4, $invitation->fresh()->counts(Registration::time())['available']);
     }
 
+    public function test_public_cancellation_and_last_slot_claims_do_not_oversell_or_reuse_bib(): void
+    {
+        [$i, , $a] = $this->fixture(1);
+        $service = app(Registration::class);
+        $hold = $service->reserve($this->input($i, $a), 'owner');
+        $ticket = $this->issue($service, $hold->id, 'owner', $this->answers());
+        $cancel = ['cancelTicket', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]];
+        $results = $this->race([$cancel, $cancel,
+            ['reserve', ['input' => $this->input($i, $a, 2), 'owner' => 'other-2']],
+            ['reserve', ['input' => $this->input($i, $a, 3), 'owner' => 'other-3']],
+        ]);
+        $this->assertTrue($results[0]['ok']);
+        $this->assertTrue($results[1]['ok']);
+        $this->assertSame('cancelled', $ticket->fresh()->status);
+        $this->assertSame(1, Audit::where('action', 'ticket.cancelled')->count());
+        $counts = $service->counts($a);
+        $this->assertSame(1, $counts['held'] + $counts['available']);
+        if ($counts['available']) {
+            $service->reserve($this->input($i, $a, 4), 'other-4');
+        }
+        $this->assertSame(1, $service->counts($a)['held']);
+        $this->assertDatabaseHas('bib_numbers', ['reservation_id' => $ticket->reservation_id, 'bib' => $ticket->bib]);
+        $this->assertSame(2, DB::table('bib_numbers')->count());
+    }
+
     public function test_cancelling_package_races_with_companion_pickup_without_cancelled_collected_ticket(): void
     {
         [$i, $batch] = $this->fixture();
@@ -92,7 +117,7 @@ class ConcurrencyTest extends TestCase
         $ticket = $s->approve($submission->id, $this->reviewer());
         $child = $ticket->package()->where('id', '!=', $ticket->id)->sole();
         $results = $this->race([
-            ['cancelInvitation', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]],
+            ['cancelTicket', ['id' => $ticket->id, 'reviewer' => $this->reviewer()->id]],
             ['collect', ['token' => $child->qr_token, 'user' => $this->reviewer()->id]],
         ]);
         $this->assertCount(1, array_filter($results, fn ($r) => $r['ok']));

@@ -59,7 +59,7 @@ class ReviewPagesTest extends TestCase
         $this->actingAs($this->admin())->get('/admin/detail-validasi/'.$submission->id.'?'.$query.'&return_to=https://example.test')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertInertia(fn (Assert $p) => $p->component('ReviewDetail')->has('submission.members', 2)->missing('submission.answers')
                 ->where('submission.members.0.answers.nik', $input['nik'])->where('submission.members.1.answers.nik', $input['companion']['nik'])
-                ->where('submission.members.0.answers.batch', $batch->name)->where('submission.members.0.answers.activity', 'INCLUSIVE RUN 2K')->where('submission.members.0.answers.institution_name', $i->name)
+                ->where('submission.members.0.answers.batch', $batch->name)->where('submission.members.0.answers.activity', 'Inclusive Walk 2K')->where('submission.members.0.answers.institution_name', $i->name)
                 ->where('submission.members.0.answers.is_disabled', true)->where('submission.members.0.answers.has_companion', true)
                 ->where('submission.members.0.answers.medical_history', 'Catatan kesehatan <sintetis>')->where('submission.members.1.answers.whatsapp', '081234567892')
                 ->missing('submission.members.0.answers.turnstile_token')->missing('submission.members.0.private_data')->missing('submission.members.0.identity_id')

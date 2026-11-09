@@ -85,7 +85,7 @@ export function Footer() {
                     <small>Hari Antikorupsi Sedunia 2026</small>
                 </p>
                 <Link href="/cek-tiket">Cek Tiket <ArrowUpRight size={16}/></Link>
-                <Link href="/persuratan">Persuratan <ArrowUpRight size={16}/></Link>
+                <Link href="/persuratan">Unduh Dokumen <ArrowUpRight size={16}/></Link>
                 <Link href="/masuk">
                     Akses Petugas <ArrowUpRight size={16} />
                 </Link>
@@ -146,7 +146,7 @@ export function StaffLayout({
     const [menuOpen, setMenuOpen] = useState(false);
     const currentPath = page.url.split("?")[0];
     const navLink = (path: string, label: string, Icon: LucideIcon) => {
-        const active = currentPath === path || (path === "/admin/validasi" && currentPath.startsWith("/admin/detail-validasi/")) || (path === "/admin/peserta" && currentPath.startsWith("/admin/detail-peserta/"));
+        const active = currentPath === path || (path === "/admin/validasi" && currentPath.startsWith("/admin/detail-validasi/")) || (path === "/admin/peserta" && currentPath.startsWith("/admin/detail-peserta/")) || (path === "/petugas/race-pack/dashboard" && currentPath.startsWith("/petugas/race-pack/peserta/"));
         return (
             <Link
                 key={path}
@@ -195,7 +195,9 @@ export function StaffLayout({
                                           adminIcons[key] || LayoutDashboard,
                                       ),
                               )
-                            : navLink("/panel", "Ringkasan", LayoutDashboard)}
+                            : user?.role === 'race_pack'
+                              ? navLink('/petugas/race-pack/dashboard', 'Dashboard Race Pack', LayoutDashboard)
+                              : navLink("/panel", "Ringkasan", LayoutDashboard)}
                         {user?.role === "admin" && (
                             <span className="staff-nav-label">OPERASIONAL</span>
                         )}
@@ -205,10 +207,11 @@ export function StaffLayout({
                                 "Peserta & Ekspor",
                                 Users,
                             )}
+                        {user?.role === 'admin' && navLink('/petugas/race-pack/dashboard', 'Dashboard Race Pack', LayoutDashboard)}
                         {["admin", "race_pack"].includes(user?.role || "") &&
                             navLink(
                                 "/petugas/race-pack",
-                                "Race Pack",
+                                "Scan Race Pack",
                                 ScanLine,
                             )}
                         {["admin", "booth"].includes(user?.role || "") &&

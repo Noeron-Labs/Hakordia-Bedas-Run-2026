@@ -16,7 +16,7 @@ class RacePackScheduleTest extends TestCase
     public function test_admin_can_save_separate_schedules_and_clear_invitation_without_changing_public(): void
     {
         $settings = EventSetting::findOrFail(1);
-        $settings->update(['race_pack_info' => 'Jadwal Umum lama sintetis']);
+        $settings->update(['race_pack_info' => 'Jadwal Umum lama sintetis', 'race_pack_invitation_info' => null]);
         $this->assertNull($settings->fresh()->race_pack_invitation_info);
         $this->actingAs($this->admin());
         $payload = ['reservation_minutes' => 10, 'jersey_sizes' => ['M'], 'race_pack_info' => 'Jadwal Umum sintetis', 'race_pack_invitation_info' => 'Jadwal Undangan sintetis'];

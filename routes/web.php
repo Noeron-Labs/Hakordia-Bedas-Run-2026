@@ -71,12 +71,14 @@ Route::middleware(['auth', 'staff:admin'])->prefix('admin')->group(function () {
     Route::get('/peserta', [AdminController::class, 'tickets']);
     Route::get('/peserta-ekspor', [AdminController::class, 'export']);
     Route::get('/detail-peserta/{id}', [AdminController::class, 'detailPage'])->whereUuid('id');
-    Route::post('/peserta/{id}/batalkan', [AdminController::class, 'cancelInvitation'])->whereUuid('id');
+    Route::post('/peserta/{id}/batalkan', [AdminController::class, 'cancelTicket'])->whereUuid('id');
     Route::get('/peserta/{id}', [AdminController::class, 'detail']);
     Route::post('/race-pack/{id}/koreksi', [OperationsController::class, 'correct']);
     Route::post('/booth/{id}/display', [AdminController::class, 'rotateDisplay']);
 });
 Route::middleware(['auth', 'staff:admin,race_pack'])->prefix('petugas')->group(function () {
+    Route::get('/race-pack/dashboard', [OperationsController::class, 'dashboard'])->middleware('throttle:120,1');
+    Route::get('/race-pack/peserta/{id}', [OperationsController::class, 'racePackDetail'])->whereUuid('id')->middleware('throttle:120,1');
     Route::get('/race-pack', [OperationsController::class, 'racePack']);
     Route::post('/race-pack/scan', [OperationsController::class, 'scan'])->middleware('throttle:180,1');
     Route::post('/race-pack/konfirmasi', [OperationsController::class, 'collect'])->middleware('throttle:180,1');

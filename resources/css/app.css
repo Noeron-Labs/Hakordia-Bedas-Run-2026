@@ -1214,10 +1214,11 @@ footer {
     padding: 0 20px;
 }
 .ticket-success > svg {
+    display: block;
     color: var(--green);
     width: 35px;
     height: 35px;
-    margin-bottom: 15px;
+    margin: 0 auto 15px;
 }
 .ticket-success h1 {
     font-size: 38px;
@@ -2760,6 +2761,7 @@ td.break {
 .institution-editor { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
 .institution-editor h3 { margin-bottom: 16px; }
 .institution-field { min-width: 0; }
+.registration-main .institution-field { margin-bottom: 20px; }
 
 .submission-tickets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.25rem; margin-block: 2rem; text-align: center; }
 .submission-tickets img { display: block; max-width: 100%; height: auto; margin: 1rem auto; }
@@ -2788,7 +2790,7 @@ td.break {
     .participant-export .button { width: 100%; }
 }
 
-.pickup-panel { min-width: 0; }
+.pickup-panel { min-width: 0; scroll-margin-top: 16px; }
 .pickup-participant { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 .pickup-verified { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
 .pickup-panel .pickup-participant h2 { margin: 12px 0 18px; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.25; overflow-wrap: anywhere; }
@@ -2859,6 +2861,14 @@ td.break {
 .participant-validation.status-rejected { color: #932f23; background: #fbeae5; border-color: #dfb7af; }
 .participant-validation.status-legacy { color: var(--muted); background: #eef0e9; }
 .participant-cancelled { display: table; margin-top: 6px; }
+.race-pack-scope, .race-pack-list-filters { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.race-pack-list-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 22px; }
+.race-pack-recipients table { min-width: 1050px; }
+.race-pack-recipients td small { display: block; color: var(--muted); margin-top: 6px; }
+.race-pack-dashboard .dashboard-refresh .button-outline { color: var(--cream); border-color: #d3e2d4; background: transparent; }
+.race-pack-dashboard .dashboard-metric:hover { border-color: var(--line); background: #fffef8; }
+@media (max-width: 1100px) { .race-pack-list-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .race-pack-scope, .race-pack-list-filters { grid-template-columns: minmax(0, 1fr); } }
 .pagination span[aria-disabled="true"] { padding: 10px 14px; color: var(--muted); opacity: .65; }
 
 .review-list { margin-top: 24px; }

@@ -178,7 +178,7 @@ class InvitationTest extends TestCase
     {
         [$institution, $batch] = $this->fixture();
         $this->actingAs($this->admin());
-        $data = ['name' => 'Undangan Admin Sintetis', 'batch_id' => $batch->id, 'institution_name' => $institution->name, 'institution_id' => $institution->id, 'max_uses' => 2, 'expires_at' => Registration::time()->addDay()->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i'), 'active' => true];
+        $data = ['name' => 'Undangan Admin Sintetis', 'batch_id' => $batch->id, 'institution_name' => $institution->name, 'institution_id' => $institution->id, 'max_uses' => 2, 'active' => true];
         $response = $this->post('/admin/undangan', $data)->assertSessionHasNoErrors()->assertRedirect('/admin/undangan-internal');
         $url = session('invitation_url');
         $token = basename($url);
@@ -188,7 +188,7 @@ class InvitationTest extends TestCase
         $this->assertSame($token, $invitation->token);
         $this->assertStringNotContainsString($token, DB::table('invitations')->where('id', $invitation->id)->value('token'));
         $this->assertArrayNotHasKey('token', $invitation->toArray());
-        $this->assertSame($data['expires_at'], $invitation->expires_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i'));
+        $this->assertTrue($batch->closes_at->equalTo($invitation->expires_at));
         $this->get('/admin/undangan-internal')->assertInertia(fn (Assert $page) => $page->where('flash.invitation_url', $url)->has('invitations', 1)->where('invitations.0.can_copy_link', true)->missing('invitations.0.token_hash')->missing('invitations.0.token'));
         $this->get('/admin/undangan-internal')->assertInertia(fn (Assert $page) => $page->where('flash.invitation_url', null)->where('invitations.0.can_copy_link', true)->missing('invitations.0.token'));
         for ($attempt = 0; $attempt < 2; $attempt++) {

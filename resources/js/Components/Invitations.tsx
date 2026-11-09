@@ -21,14 +21,13 @@ export type InvitationRow = {
     available: number;
     can_copy_link: boolean;
 };
-type Choice = { id: number; name?: string };
+type Choice = { id: number; name?: string; closes_at?: string };
 const empty = {
     name: "",
     batch_id: "",
     institution_id: "",
     institution_name: "",
     max_uses: 1,
-    expires_at: "",
     active: true,
 };
 
@@ -68,11 +67,6 @@ export default function Invitations({
                       institution_id: String(row.institution_id || ""),
                       institution_name: row.institution_name || "",
                       max_uses: row.max_uses,
-                      expires_at: new Date(
-                          Date.parse(row.expires_at) + 7 * 3600000,
-                      )
-                          .toISOString()
-                          .slice(0, 16),
                       active: row.active,
                   }
                 : { ...empty },
@@ -80,6 +74,7 @@ export default function Invitations({
         setEditing(row || "new");
     };
     const used = editing && editing !== "new" && editing.used;
+    const selectedBatch = batches.find(batch => String(batch.id) === f.data.batch_id);
     const name = (choices: Choice[], id: number | null) =>
         choices.find((item) => item.id === id)?.name || "Semua instansi aktif";
     const copy = async (url: string) => {
@@ -201,7 +196,7 @@ export default function Invitations({
                                             {!row.active
                                                 ? "Nonaktif"
                                                 : row.expired
-                                                  ? "Kedaluwarsa"
+                                                  ? "Batch berakhir / ditutup"
                                                   : "Aktif"}
                                         </span>
                                     </td>
@@ -258,8 +253,6 @@ export default function Invitations({
                                                                     row.institution_name,
                                                                 max_uses:
                                                                     row.max_uses,
-                                                                expires_at:
-                                                                    row.expires_at,
                                                                 active: false,
                                                             },
                                                         )
@@ -379,22 +372,11 @@ export default function Invitations({
                                     }
                                 />
                             </Field>
-                            <Field
-                                label="Berlaku sampai (WIB)"
-                                error={f.errors.expires_at}
-                            >
-                                <input
-                                    type="datetime-local"
-                                    required
-                                    value={f.data.expires_at}
-                                    onChange={(event) =>
-                                        f.setData(
-                                            "expires_at",
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
+                            <div className="field">
+                                <span>Berlaku hingga (WIB)</span>
+                                <strong>{selectedBatch?.closes_at ? wib(selectedBatch.closes_at) : 'Pilih batch Undangan terlebih dahulu.'}</strong>
+                                <small>Otomatis mengikuti penutupan batch. Jadwal tautan ikut berubah saat jadwal batch diperbarui.</small>
+                            </div>
                         </div>
                         {used && (
                             <p className="muted">

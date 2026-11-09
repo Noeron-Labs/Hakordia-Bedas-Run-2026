@@ -124,7 +124,7 @@ class InvitationCancellationTest extends TestCase
         $this->get('/admin/detail-peserta/'.$ticket->id)->assertInertia(fn (Assert $p) => $p->where('cancellation.collected', true));
     }
 
-    public function test_only_active_admin_can_cancel_with_reason_and_confirmation_and_public_is_untouched(): void
+    public function test_only_active_admin_can_cancel_with_reason_and_confirmation(): void
     {
         [$ticket] = $this->invited();
         $url = $this->cancel($ticket);
@@ -139,10 +139,57 @@ class InvitationCancellationTest extends TestCase
         }
         $reservation = app(Registration::class)->reserve($this->input(Institution::first(), Allocation::where('lane', 'public')->first(), 9), 'public-owner');
         $public = $this->issue(app(Registration::class), $reservation->id, 'public-owner', $this->answers());
-        $this->postJson($this->cancel($public), $this->cancellation())->assertUnprocessable();
         $this->assertSame('valid', $public->fresh()->status);
         $this->assertSame('valid', $ticket->fresh()->status);
-        $this->get('/admin/detail-peserta/'.$public->id)->assertInertia(fn (Assert $p) => $p->where('cancellation', null));
+        $this->get('/admin/detail-peserta/'.$public->id)->assertInertia(fn (Assert $p) => $p->where('cancellation.count', 1)->where('cancellation.cancelled', false));
+    }
+
+    public function test_public_cancellation_restores_last_slot_once_preserves_bib_and_disables_qr(): void
+    {
+        [$institution, , $allocation] = $this->fixture(1);
+        $service = app(Registration::class);
+        $hold = $service->reserve($this->input($institution, $allocation), 'owner');
+        $ticket = $this->issue($service, $hold->id, 'owner', $this->answers());
+        $before = DB::table('bib_numbers')->orderBy('bib')->get()->toJson();
+        $this->assertSame(0, $service->counts($allocation)['available']);
+        $this->actingAs($this->admin());
+        foreach ([1, 2] as $attempt) {
+            $this->post($this->cancel($ticket).'?lane=public&page=2', $this->cancellation())
+                ->assertSessionHasNoErrors()->assertRedirect('/admin/detail-peserta/'.$ticket->id.'?lane=public&page=2');
+            $this->assertSame(1, $service->counts($allocation)['available']);
+        }
+        $this->assertSame(1, Audit::where('action', 'ticket.cancelled')->count());
+        $this->assertSame('cancelled', $ticket->fresh()->status);
+        $service->expire();
+        $this->assertSame($before, DB::table('bib_numbers')->orderBy('bib')->get()->toJson());
+        $this->assertSame('converted', $hold->fresh()->status);
+        $this->get('/admin/detail-peserta/'.$ticket->id)->assertInertia(fn (Assert $p) => $p->where('cancellation.cancelled', true));
+        $this->postJson('/petugas/race-pack/scan', ['token' => $ticket->qr_token])->assertUnprocessable();
+        $this->postJson('/petugas/race-pack/konfirmasi', ['token' => $ticket->qr_token, 'confirmed' => true])->assertUnprocessable();
+        $this->get('/tiket/'.$ticket->access_token.'/qr')->assertNotFound();
+        $this->get('/tiket/'.$ticket->access_token.'/unduh')->assertNotFound();
+        $replacement = $service->reserve($this->input($institution, $allocation, 2), 'replacement');
+        $this->assertSame(0, $service->counts($allocation)['available']);
+        $this->assertDatabaseHas('bib_numbers', ['reservation_id' => $replacement->id]);
+        $this->assertNotContains(1, app(BibNumbers::class)->available('public'));
+    }
+
+    public function test_public_pickup_blocks_cancellation_even_after_correction(): void
+    {
+        [$institution, , $allocation] = $this->fixture(1);
+        $service = app(Registration::class);
+        $hold = $service->reserve($this->input($institution, $allocation), 'owner');
+        $ticket = $this->issue($service, $hold->id, 'owner', $this->answers());
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        app(Operations::class)->collect($ticket->qr_token, $admin->id);
+        $this->postJson($this->cancel($ticket), $this->cancellation())->assertUnprocessable()->assertJsonValidationErrors('registration');
+        app(Operations::class)->correct($ticket->id, $admin->id, 'Koreksi pengambilan sintetis');
+        $this->postJson($this->cancel($ticket), $this->cancellation())->assertUnprocessable()->assertJsonValidationErrors('registration');
+        $this->assertSame('valid', $ticket->fresh()->status);
+        $this->assertSame(0, $service->counts($allocation)['available']);
+        $this->assertSame(0, Audit::where('action', 'ticket.cancelled')->count());
+        $this->get('/admin/detail-peserta/'.$ticket->id)->assertInertia(fn (Assert $p) => $p->where('cancellation.collected', true));
     }
 
     public function test_personal_link_stays_consumed_and_legacy_issued_ticket_can_cancel_without_submission(): void

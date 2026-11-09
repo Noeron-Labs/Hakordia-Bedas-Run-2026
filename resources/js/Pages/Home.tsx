@@ -288,15 +288,14 @@ export default function Home({
                             <h2
                                 data-reveal
                                 id="run-title"
+                                aria-label="Fun Run 5K"
                                 className="story-activity-heading"
                             >
                                 <span className="story-distance">5K</span>
                                 <span className="story-activity-name">
-                                    HAKORDIA
+                                    FUN
                                     <br />
-                                    BEDAS RUN
-                                    <br />
-                                    2026
+                                    RUN
                                 </span>
                             </h2>
                             <p>Fun Run untuk seluruh elemen masyarakat</p>
@@ -334,7 +333,7 @@ export default function Home({
                             <img
                                 className="story-subject"
                                 src="/assets/mascot-sprint.webp"
-                                alt="Maskot berlari untuk kegiatan BEDAS RUN 5K"
+                                alt="Maskot berlari untuk kegiatan Fun Run 5K"
                                 width="800"
                                 height="1229"
                                 loading="lazy"
@@ -361,6 +360,7 @@ export default function Home({
                             <h2
                                 data-reveal
                                 id="inclusive-title"
+                                aria-label="Inclusive Walk 2K"
                                 className="story-activity-heading"
                             >
                                 <span className="story-distance">2K</span>
@@ -406,7 +406,7 @@ export default function Home({
                             <img
                                 className="story-subject"
                                 src="/assets/mascot-wave.webp"
-                                alt="Maskot kegiatan INCLUSIVE RUN 2K"
+                                alt="Maskot kegiatan Inclusive Walk 2K"
                                 width="800"
                                 height="1229"
                                 loading="lazy"

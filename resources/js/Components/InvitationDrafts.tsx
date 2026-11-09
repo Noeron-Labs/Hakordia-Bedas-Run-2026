@@ -15,6 +15,7 @@ export type InvitationDraft = {
     institution_name: string;
     institution_id: number | null;
     active: boolean;
+    expired: boolean;
     expires_at: string;
     bib: string | null;
     used: boolean;
@@ -156,9 +157,8 @@ export default function InvitationDrafts({ drafts, batches, policy, prefix }: {
                                               ? "Reservasi aktif"
                                               : !d.active
                                                 ? "Dibatalkan"
-                                                : Date.parse(d.expires_at) <=
-                                                    Date.now()
-                                                  ? "Tautan kedaluwarsa"
+                                                : d.expired || Date.parse(d.expires_at) <= Date.now()
+                                                  ? "Batch berakhir / ditutup"
                                                   : "Menunggu konfirmasi"}
                                     </td>
                                     <td>{wib(d.expires_at)}</td>
