@@ -414,10 +414,42 @@ function RegistrationForm(p: Props & { invitationStarted: boolean; onInvitationS
                                         <ParticipantFields eventDate={p.event_date} value={f.data} policy={p.name_policy} sizes={p.settings.jersey_sizes} errors={f.errors} onChange={change => { f.setData(data => ({ ...data, ...change })); f.clearErrors(); }}/>
                                         {p.invitation && <>
                                             <h3>Disabilitas & Pendamping</h3>
-                                            <label className="checkbox-label"><input type="checkbox" checked={f.data.is_disabled} onChange={event => f.setData('is_disabled', event.target.checked)}/>Saya penyandang disabilitas</label>
-                                            <label className="checkbox-label"><input type="checkbox" checked={f.data.has_companion} onChange={event => { f.setData('has_companion', event.target.checked); f.setData('companion.consent', false); f.clearErrors(); }}/>Saya membawa satu pendamping</label>
-                                            <small>Pendamping menjadi peserta pada batch, kategori, dan instansi yang sama. Pendaftaran berdua membutuhkan dua slot.</small>
-                                            {f.data.has_companion && <fieldset className="companion-form"><legend>Data Pendamping</legend>
+                                            <label className="checkbox-label">
+                                                <input
+                                                    id="participant-disability"
+                                                    type="checkbox"
+                                                    checked={f.data.is_disabled}
+                                                    onChange={event => {
+                                                        const checked = event.target.checked;
+                                                        f.setData(data => ({
+                                                            ...data,
+                                                            is_disabled: checked,
+                                                            ...(!checked ? {
+                                                                has_companion: false,
+                                                                companion: { ...emptyParticipant, nik: '', whatsapp: '', consent: false },
+                                                            } : {}),
+                                                        }));
+                                                        f.clearErrors();
+                                                    }}
+                                                />
+                                                Saya penyandang disabilitas
+                                            </label>
+                                            {f.data.is_disabled && <>
+                                                <label className="checkbox-label">
+                                                    <input
+                                                        id="participant-companion"
+                                                        type="checkbox"
+                                                        checked={f.data.has_companion}
+                                                        aria-invalid={!!f.errors.has_companion}
+                                                        aria-describedby={f.errors.has_companion ? 'companion-option-error' : undefined}
+                                                        onChange={event => { f.setData('has_companion', event.target.checked); f.setData('companion.consent', false); f.clearErrors(); }}
+                                                    />
+                                                    Saya membawa satu pendamping
+                                                </label>
+                                                <small>Pendamping opsional. Jika diperlukan, pendamping mengikuti batch, kategori, dan instansi yang sama. Pendaftaran berdua membutuhkan dua slot.</small>
+                                            </>}
+                                            {f.errors.has_companion && <small id="companion-option-error" className="field-error" role="alert">{f.errors.has_companion}</small>}
+                                            {f.data.is_disabled && f.data.has_companion && <fieldset className="companion-form"><legend>Data Pendamping</legend>
                                                 <Field label="NIK pendamping (16 digit)" error={companionErrors.nik}><input id="companion-nik" inputMode="numeric" pattern="[0-9]{16}" maxLength={16} required value={f.data.companion.nik} onChange={event => { f.setData('companion.nik', event.target.value); f.clearErrors('companion.nik'); }}/></Field>
                                                 <Field label="Nomor HP / WhatsApp pendamping" error={companionErrors.whatsapp}><input type="tel" pattern="[+]?[0-9]{9,15}" maxLength={16} required value={f.data.companion.whatsapp} onChange={event => f.setData('companion.whatsapp', event.target.value)}/></Field>
                                                 <ParticipantFields eventDate={p.event_date} prefix="companion" value={f.data.companion} policy={p.name_policy} sizes={p.settings.jersey_sizes} errors={companionErrors} showSizeChart={false} onChange={change => { f.setData('companion', { ...f.data.companion, ...change }); f.clearErrors(); }}/>

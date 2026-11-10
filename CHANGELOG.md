@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+- Batasi pendamping pendaftaran Undangan hanya bagi penyandang disabilitas. Pilihan tetap opsional, data pendamping dibersihkan saat disabilitas dilepas dan server menolak paket yang tidak memenuhi syarat.
+
 ### Pembaruan 10 November 2026
 
 - Tambahkan Pengaturan Akun untuk admin/petugas, konfirmasi password saat ini, validasi email/password, audit dan tombol mata pada seluruh form password.

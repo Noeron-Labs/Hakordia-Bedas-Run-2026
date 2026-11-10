@@ -157,7 +157,7 @@ Migration `2026_11_01_000005` menambah kolom token terenkripsi yang nullable, ta
 
 ## Disabilitas dan pendamping Undangan
 
-Formulir Undangan memiliki checkbox **Saya penyandang disabilitas** dan **Saya membawa satu pendamping**, keduanya opsional dan independen. Memilih pendamping membuka data lengkap dengan NIK sendiri yang berbeda dan belum terdaftar. Batch/kategori/instansi mengikuti peserta utama; nomor WhatsApp boleh sama. Periksa ringkasan keduanya dan centang persetujuan peserta serta pendamping sebelum mengirim. Pengisian tetap tanpa timer; Umum tetap satu peserta.
+Formulir Undangan memiliki checkbox opsional **Saya penyandang disabilitas**. Setelah dicentang, tampil pilihan opsional **Saya membawa satu pendamping**. Penyandang disabilitas tetap bisa mendaftar sendiri. Melepas centang disabilitas mengosongkan pilihan dan seluruh isian/lampiran pendamping; server menolak paket baru dengan pendamping tanpa disabilitas. Memilih pendamping membuka data lengkap dengan NIK sendiri yang berbeda dan belum terdaftar. Batch/kategori/instansi mengikuti peserta utama; nomor WhatsApp boleh sama. Periksa ringkasan keduanya dan centang persetujuan peserta serta pendamping sebelum mengirim. Pengisian tetap tanpa timer; Umum tetap satu peserta.
 
 Pasangan membutuhkan **dua slot** dan **dua penggunaan Undangan kelompok**. Atur batas kelompok agar cukup; tidak ada penambahan kuota otomatis. Untuk tautan draf pribadi, sistem otomatis mengizinkan dua peserta hanya saat paket berhasil dikirim, tetap satu peserta utama dan satu pendamping. BIB khusus hanya milik utama, pendamping mendapat nomor otomatis. Kekurangan kuota/nomor atau kesalahan salah satu data membatalkan pengiriman keduanya.
 

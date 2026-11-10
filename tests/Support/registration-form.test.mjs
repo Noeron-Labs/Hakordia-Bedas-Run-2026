@@ -12,7 +12,21 @@ const dataUrl = source => `data:text/javascript;base64,${Buffer.from(source).toS
 const react = pathToFileURL(require.resolve('react')).href;
 // Render halaman nyata; transport Inertia dan layout tidak memerlukan browser pada pemeriksaan field.
 const stubs = {
-    '@inertiajs/react': dataUrl('let errors={}, submissionErrors={}, companionEnabled=false; export const setSubmissionErrors=value=>{submissionErrors=value}; export const setCompanionEnabled=value=>{companionEnabled=value}; export const setErrors=value=>{errors=value}; export const router={}; export const usePage=()=>({props:{errors:{}}}); export const useForm=data=>({data:"has_companion" in data?{...data,has_companion:companionEnabled}:data,errors:"nik" in data?errors:submissionErrors,processing:false});'),
+    '@inertiajs/react': dataUrl(`
+        let errors={}, submissionErrors={}, companionEnabled=false, disabilityEnabled=false, submissionForm;
+        export const setSubmissionErrors=value=>{submissionErrors=value};
+        export const setCompanionEnabled=value=>{companionEnabled=value;disabilityEnabled=value};
+        export const setDisabilityEnabled=value=>{disabilityEnabled=value};
+        export const getSubmissionForm=()=>submissionForm;
+        export const setErrors=value=>{errors=value};
+        export const router={}; export const usePage=()=>({props:{errors:{}}});
+        export const useForm=data=>{
+            const form={data:"has_companion" in data?{...data,is_disabled:disabilityEnabled,has_companion:companionEnabled}:data,
+                errors:"nik" in data?errors:submissionErrors,processing:false,
+                setData(key,value){if(typeof key==='function')this.data=key(this.data);else this.data[key]=value},clearErrors(){this.errors={}}};
+            if("has_companion" in data)submissionForm=form;
+            return form;
+        };`),
     '../Components/UI': dataUrl(`import {createElement as h} from ${JSON.stringify(react)};
         export const PublicLayout=({children})=>h('main',null,children); export const StaffLayout=PublicLayout; export const api=()=>{};
         export const Field=({label,children,error,hint})=>h('label',null,label,children,hint&&h('small',null,hint),error&&h('small',{role:'alert'},error));
@@ -270,16 +284,29 @@ for (const invitation of [null, { name: 'Undangan tanpa batas waktu', institutio
 }
 
 
-const { setCompanionEnabled, setSubmissionErrors } = await import(stubs['@inertiajs/react']);
+const { setCompanionEnabled, setDisabilityEnabled, setSubmissionErrors, getSubmissionForm } = await import(stubs['@inertiajs/react']);
 const companionHold = { id: 'synthetic', allocation_id: 1, expires_at: new Date(Date.now() + 600000).toISOString(), duration_minutes: 10, nik: '0000000000000010', whatsapp: '081234567890' };
-test('opsi disabilitas dan pendamping hanya tersedia untuk Undangan dan awalnya tidak dicentang', () => {
+test('opsi pendamping tersembunyi sebelum disabilitas dipilih dan disabilitas tetap opsional', () => {
     const invited = render({ invitation: { name: 'Undangan Sintetis' }, reservation: companionHold });
     assert.match(invited, /Saya penyandang disabilitas/);
-    assert.match(invited, /Saya membawa satu pendamping/);
+    assert.doesNotMatch(invited, /Saya membawa satu pendamping/);
     assert.doesNotMatch(invited, /<legend>Data Pendamping|checked=""/);
     const publicHtml = render({ invitation: null, reservation: companionHold });
     assert.doesNotMatch(publicHtml, /Saya penyandang disabilitas|Saya membawa satu pendamping|Data Pendamping/);
 });
+test('disabilitas dapat dipilih tanpa membuka atau mewajibkan formulir pendamping', () => {
+    setDisabilityEnabled(true);
+    try {
+        const html = render({ invitation: { name: 'Undangan Sintetis' }, reservation: companionHold });
+        assert.match(html, /Saya membawa satu pendamping/);
+        assert.match(html, /Pendamping opsional/);
+        assert.doesNotMatch(html, /<legend>Data Pendamping/);
+        assert.doesNotMatch(html, /id="participant-companion"[^>]*checked/);
+    } finally {
+        setDisabilityEnabled(false);
+    }
+});
+
 test('pendamping memiliki formulir lengkap, identitas nama dan grup radio terpisah, serta pesan dekat isian', () => {
     setCompanionEnabled(true); setSubmissionErrors({ 'companion.nik': 'NIK pendamping sudah digunakan.' });
     const html = render({ invitation: { name: 'Undangan Sintetis' }, reservation: companionHold });
@@ -357,4 +384,31 @@ test('tanggal lahir dewasa hanya membuang lampiran dan kontrol file membatasi uk
     }
     const html = renderToStaticMarkup(tree);
     assert.match(html,/surat&lt;script&gt;.pdf/);assert.match(html,/Pesan server sintetis/);
+});
+
+
+test('melepas disabilitas membersihkan pilihan, isian dan lampiran pendamping', async () => {
+    const hooks = dataUrl('export const useState=initial=>[initial,()=>{}];export const useRef=value=>({current:value});');
+    const testSource = ts.transpileModule(source + '\nexport { RegistrationForm };', { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext } }).outputText
+        .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(name === 'react' ? hooks : stubs[name] || pathToFileURL(require.resolve(name)).href)}`);
+    const { RegistrationForm } = await import(dataUrl(testSource));
+    const elements = (tree, type) => {
+        if (Array.isArray(tree)) return tree.flatMap(child => elements(child, type));
+        if (!tree?.props) return [];
+        return [...(tree.type === type ? [tree] : []), ...elements(tree.props.children, type)];
+    };
+    setCompanionEnabled(true);
+    try {
+        const tree = RegistrationForm({ ...props, invitation: { name: 'Undangan Sintetis' }, reservation: companionHold, invitationStarted: true, onInvitationStart() {} });
+        const form = getSubmissionForm();
+        form.data.companion = { ...form.data.companion, name: 'Pendamping sintetis', nik: '0000000000000011', whatsapp: '081234567891', consent: true, guardian_consent: { name: 'surat.pdf' } };
+        elements(tree, 'input').find(input => input.props.id === 'participant-disability').props.onChange({ target: { checked: false } });
+        assert.equal(form.data.is_disabled, false);
+        assert.equal(form.data.has_companion, false);
+        for (const key of ['name', 'nik', 'whatsapp']) assert.equal(form.data.companion[key], '');
+        assert.equal(form.data.companion.guardian_consent, null);
+        assert.equal(form.data.companion.consent, false);
+    } finally {
+        setCompanionEnabled(false);
+    }
 });

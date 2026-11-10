@@ -30,7 +30,7 @@ class InclusiveBibTest extends TestCase
         DB::table('bib_series')->where('lane', 'internal')->update(['prefix' => '9']);
         [, , $grant, $allocations] = $this->invitationFixture($batch, $i, 12);
         $service = app(Registration::class);
-        $expected = [[true, false, '70001', null], [false, true, '90001', '70002'], [true, true, '70003', '70004'], [false, false, '90002', null]];
+        $expected = [[true, false, '70001', null], [false, false, '90001', null], [true, true, '70002', '70003'], [false, false, '90002', null]];
         foreach ($expected as $n => [$disabled, $pair, $mainBib, $childBib]) {
             $input = [...$this->input($i, $allocations[1], $n + 1), ...$this->answers(), 'is_disabled' => $disabled, 'has_companion' => $pair,
                 'companion' => [...$this->answers(), 'name' => 'Pendamping Sintetis', 'nik' => str_pad((string) ($n + 100), 16, '0', STR_PAD_LEFT), 'whatsapp' => '081234567890', 'gender' => 'Perempuan']];
@@ -51,8 +51,8 @@ class InclusiveBibTest extends TestCase
         $publicHold = $service->reserve([...$this->input($i, $public, 9), 'is_disabled' => true, 'bib_lane' => 'inclusive'], 'public');
         $this->assertSame('public', $publicHold->bib_lane);
         $this->assertSame('50001', DB::table('bib_numbers')->where('reservation_id', $publicHold->id)->value('bib'));
-        $this->assertSame(6, Ticket::count());
-        $this->assertSame(4, Ticket::where('bib_lane', 'inclusive')->count());
+        $this->assertSame(5, Ticket::count());
+        $this->assertSame(3, Ticket::where('bib_lane', 'inclusive')->count());
     }
 
     public function test_special_number_is_protected_in_both_possible_series_then_follows_disability_without_changing_ordinal(): void

@@ -235,6 +235,9 @@ class Registration
         if ($previous = $this->invitationSubmission($data['nik'], $owner, $grant)) {
             return $previous;
         }
+        if (($data['has_companion'] ?? false) && ! ($data['is_disabled'] ?? false)) {
+            throw ValidationException::withMessages(['has_companion' => 'Pendamping hanya diperbolehkan untuk peserta penyandang disabilitas.']);
+        }
 
         return app(GuardianConsent::class)->receive($data, fn ($data) => $this->submitInvitationPrepared($data, $owner, $grant));
     }

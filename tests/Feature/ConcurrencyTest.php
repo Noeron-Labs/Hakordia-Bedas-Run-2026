@@ -678,15 +678,15 @@ class ConcurrencyTest extends TestCase
         [, , $grant, $allocations] = $this->invitationFixture($batch, $i, 20);
         $jobs = [];
         foreach (range(1, 8) as $n) {
-            $input = $n % 2 ? [...$this->input($i, $allocations[1], $n), ...$this->answers(), 'is_disabled' => true] : [...$this->pairPayload($i, $allocations[1], $n), 'is_disabled' => false];
+            $input = $n % 2 ? [...$this->input($i, $allocations[1], $n), ...$this->answers(), 'is_disabled' => true] : $this->pairPayload($i, $allocations[1], $n);
             $jobs[] = ['submitInvitation', ['input' => $input, 'owner' => 'mixed'.$n, 'grant' => $grant]];
         }
         $results = $this->race($jobs);
         $this->assertCount(8, array_filter($results, fn ($result) => $result['ok']));
         $this->assertDatabaseCount('submissions', 12);
         $this->assertDatabaseCount('bib_numbers', 12);
-        $this->assertSame(range(1, 8), DB::table('bib_numbers')->where('lane', 'inclusive')->orderBy('number')->pluck('number')->all());
-        $this->assertSame(range(1, 4), DB::table('bib_numbers')->where('lane', 'internal')->orderBy('number')->pluck('number')->all());
+        $this->assertSame(range(1, 12), DB::table('bib_numbers')->where('lane', 'inclusive')->orderBy('number')->pluck('number')->all());
+        $this->assertSame(0, DB::table('bib_numbers')->where('lane', 'internal')->count());
         $this->assertSame(4, Reservation::whereNotNull('parent_reservation_id')->where('bib_lane', 'inclusive')->count());
         $this->assertSame(['issued' => 0, 'held' => 0, 'pending' => 12, 'available' => 8], app(Registration::class)->counts($allocations[1]));
     }
@@ -770,7 +770,7 @@ class ConcurrencyTest extends TestCase
         try {
             $files = ['guardian_source' => $source, 'guardian_directory' => $directory];
             $public = ['submit', [...$files, 'id' => $hold->id, 'owner' => 'public-owner', 'input' => [...$this->answers(), 'birth_date' => '2010-01-01']]];
-            $pair = ['submitInvitation', [...$files, 'owner' => 'invited-owner', 'grant' => $grant, 'input' => [...$this->input($i, $allocations[1], 2), ...$this->answers(), 'birth_date' => '2010-01-01', 'has_companion' => true, 'companion' => [...$this->answers(), 'birth_date' => '2011-01-01', 'nik' => '0000000000000003', 'whatsapp' => '081234567892']]]];
+            $pair = ['submitInvitation', [...$files, 'owner' => 'invited-owner', 'grant' => $grant, 'input' => [...$this->input($i, $allocations[1], 2), ...$this->answers(), 'birth_date' => '2010-01-01', 'is_disabled' => true, 'has_companion' => true, 'companion' => [...$this->answers(), 'birth_date' => '2011-01-01', 'nik' => '0000000000000003', 'whatsapp' => '081234567892']]]];
             $results = $this->race([$public, $public, $pair, $pair]);
             $this->assertCount(4, array_filter($results, fn ($result) => $result['ok']));
             $this->assertSame($results[0]['result'], $results[1]['result']);

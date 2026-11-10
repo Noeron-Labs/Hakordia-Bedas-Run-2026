@@ -15,6 +15,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\EventFixture;
 use Tests\TestCase;
@@ -41,6 +42,46 @@ class CompanionTest extends TestCase
         $this->get('/undangan/'.$token);
 
         return [$i, $invitation, $grant, $allocations[1]];
+    }
+
+    public function test_non_disabled_principal_cannot_submit_a_companion_through_http_or_service(): void
+    {
+        [$institution, $invitation, $grant, $allocation] = $this->fixturePair(true);
+        $input = [...$this->pairInput($institution, $allocation), 'is_disabled' => false];
+        $bibs = DB::table('bib_numbers')->orderBy('lane')->pluck('bib', 'lane')->all();
+        foreach ([$input, collect($input)->except('is_disabled')->all(), [...$input, 'is_disabled' => '0']] as $payload) {
+            $this->post('/reservasi-undangan', $payload)->assertRedirect('/daftar-undangan')
+                ->assertSessionHasErrors('has_companion')->assertSessionMissing('_old_input.companion');
+            $this->assertDatabaseCount('reservations', 0);
+            $this->assertDatabaseCount('submissions', 0);
+        }
+        try {
+            app(Registration::class)->submitInvitation($input, 'direct-owner', $grant);
+            $this->fail('Pendamping tanpa disabilitas harus ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('has_companion', $exception->errors());
+        }
+        $this->assertSame($bibs, DB::table('bib_numbers')->orderBy('lane')->pluck('bib', 'lane')->all());
+        $this->assertSame(1, $invitation->fresh()->max_uses);
+        $this->assertSame(20, app(Registration::class)->counts($allocation)['available']);
+        $this->assertDatabaseCount('identities', 0);
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_disabled_principal_can_register_without_a_companion_and_use_one_slot(): void
+    {
+        [$institution, $invitation, , $allocation] = $this->fixturePair(true);
+        $input = [...$this->pairInput($institution, $allocation), 'has_companion' => false, 'companion' => ['nik' => 'ignored']];
+        $this->post('/reservasi-undangan', $input)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertDatabaseCount('submissions', 1);
+        $submission = Submission::sole();
+        $this->assertTrue($submission->private_data['is_disabled']);
+        $this->assertFalse($submission->private_data['has_companion']);
+        $this->assertArrayNotHasKey('companion', $submission->private_data);
+        $this->assertSame(1, $invitation->fresh()->max_uses);
+        $this->assertSame(19, app(Registration::class)->counts($allocation)['available']);
+        $this->assertSame('inclusive', Reservation::sole()->bib_lane);
     }
 
     public function test_pair_is_submitted_once_approved_together_and_receipt_contains_two_private_ticket_links(): void
@@ -135,13 +176,13 @@ class CompanionTest extends TestCase
     public function test_personal_invitation_allows_one_pair_and_only_primary_receives_special_bib(): void
     {
         [$i, $invitation, , $allocation] = $this->fixturePair(true);
-        $input = [...$this->pairInput($i, $allocation), 'is_disabled' => false];
+        $input = $this->pairInput($i, $allocation);
         $this->assertSame(1, $invitation->max_uses);
         $this->post('/reservasi-undangan', $input)->assertSessionHasNoErrors();
         $root = Reservation::whereNull('parent_reservation_id')->sole();
         $this->assertSame(2, $invitation->fresh()->max_uses);
         $this->assertSame($root->identity_id, $invitation->fresh()->draft_identity_id);
-        $this->assertDatabaseHas('bib_numbers', ['bib' => '530001', 'invitation_id' => $invitation->id, 'reservation_id' => $root->id]);
+        $this->assertDatabaseHas('bib_numbers', ['bib' => '70001', 'invitation_id' => $invitation->id, 'reservation_id' => $root->id]);
         $this->assertDatabaseHas('bib_numbers', ['bib' => '70002', 'invitation_id' => null]);
         $this->assertSame($input['name'], Submission::where('reservation_id', $root->id)->sole()->name);
         $this->assertSame($input['name'], $invitation->fresh()->name);

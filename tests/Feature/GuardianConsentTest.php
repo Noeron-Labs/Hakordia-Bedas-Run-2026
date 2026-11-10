@@ -66,7 +66,7 @@ class GuardianConsentTest extends TestCase
         [$i, $batch] = $this->fixture();
         [, $token, $grant, $a] = $this->invitationFixture($batch, $i);
         $this->get('/undangan/'.$token);
-        $data = [...$this->input($i, $a[1]), ...$this->answers(), 'birth_date' => '2010-01-01', 'guardian_consent' => $this->document(), 'has_companion' => true,
+        $data = [...$this->input($i, $a[1]), ...$this->answers(), 'birth_date' => '2010-01-01', 'guardian_consent' => $this->document(), 'is_disabled' => true, 'has_companion' => true,
             'companion' => [...$this->answers(), 'name' => 'Pendamping Sintetis', 'birth_date' => '2011-01-01', 'nik' => '0000000000000002', 'whatsapp' => '081234567892']];
         $this->post('/reservasi-undangan', $data)->assertRedirect('/daftar-undangan')->assertSessionHasErrors('companion.guardian_consent');
         $this->assertDatabaseCount('reservations', 0);
@@ -93,7 +93,7 @@ class GuardianConsentTest extends TestCase
         [$i, $batch] = $this->fixture();
         [$invitation, , $grant, $a] = $this->invitationFixture($batch, $i);
         $invitation->update(['draft_data' => ['name' => 'Nama Admin Sintetis']]);
-        $data = [...$this->input($i, $a[1]), ...$this->answers(), 'birth_date' => '2010-01-01', 'guardian_consent' => $this->document(), 'has_companion' => true,
+        $data = [...$this->input($i, $a[1]), ...$this->answers(), 'birth_date' => '2010-01-01', 'guardian_consent' => $this->document(), 'is_disabled' => true, 'has_companion' => true,
             'companion' => [...$this->answers(), 'birth_date' => '2011-01-01', 'guardian_consent' => $this->document(), 'jersey_size' => 'INVALID', 'nik' => '0000000000000002', 'whatsapp' => '081234567892']];
         try {
             app(Registration::class)->submitInvitation($data, 'owner', $grant);
