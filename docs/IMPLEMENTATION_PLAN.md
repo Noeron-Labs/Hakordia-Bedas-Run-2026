@@ -1180,3 +1180,58 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 - [x] Dua regresi frontend baru memeriksa disabilitas tanpa pendamping serta pengosongan data/lampiran saat disabilitas dilepas. TypeScript, seluruh 166 tes frontend dan build produksi lulus. Seluruh 260 tes backend lulus dengan 5524 assertion pada PostgreSQL hakordia_test lokal yang diverifikasi, termasuk concurrency. Pint, sintaks PHP dan diff check lulus.
 - [x] Pemeriksaan pra-push 11 November 2026 mengulang TypeScript, 166 tes frontend, build produksi dan diff check dengan hasil lulus. Hasil terakhir backend tetap 260 tes/5524 assertion lulus dari pemeriksaan implementasi. Paket perubahan disiapkan untuk origin/main.
 - [ ] Browser desktop/mobile, hasil GitHub Actions setelah pengiriman dan deployment production belum diverifikasi. Deployment dilakukan pengguna.
+
+## Tunnel demo lokal — 11 November 2026
+
+- [x] Aktifkan Quick Tunnel cloudflared menuju Laravel 127.0.0.1 port 8000. Proses berjalan di latar belakang, memakai PHP 8.4. Caffeinate mengikuti PID tunnel untuk mencegah idle sleep selama sesi demo.
+- [x] Pastikan PostgreSQL dan Redis development sehat serta seluruh migrasi kontak sudah diterapkan. Bangun frontend, hentikan Vite dan hapus penanda public/hot agar pengunjung memakai aset build. Sesuaikan .env lokal dengan URL/ASSET_URL tunnel, trusted proxy loopback, cookie HTTPS/domain host-only dan APP_DEBUG false. TURNSTILE_HOSTNAME mengikuti tunnel; mode uji lokal yang sudah aktif tetap dipakai.
+- [x] Cadangan environment sebelum tunnel, metadata proses/URL dan log disimpan privat di /tmp/hakordia-tunnel-20261111. File environment dan log tidak dimasukkan Git. Gunakan metadata tersebut saat perlu menghentikan atau mengembalikan konfigurasi demo.
+- [x] Delapan belas pemeriksaan HTTP publik lulus untuk beranda, login, formulir umum/undangan, Cek Tiket, dokumen, perlindungan /akun, CSS/JS utama, logo/poster/video dan enam chunk halaman. URL aset memakai HTTPS; redirect akun menuju login HTTPS. Uji login sintetis membuktikan sesi/CSRF berjalan dan kredensial salah ditolak dengan pesan yang sesuai. Koneksi PostgreSQL dan Redis terverifikasi.
+- [ ] Browser/perangkat fisik dan transaksi pendaftaran melalui tunnel belum diuji. Turnstile nyata belum diverifikasi pada hostname sementara. Tunnel memerlukan laptop dan koneksi internet aktif, dengan URL baru bila tunnel dibuat ulang. Deployment production tidak dikerjakan pada sesi ini.
+
+### Penghentian tunnel demo — 11 November 2026
+
+- [x] Sesuai permintaan pengguna, hentikan cloudflared serta caffeinate yang terikat sesi demo. Pulihkan tujuh pengaturan environment yang diubah untuk tunnel dari cadangan privat, dengan mempertahankan konfigurasi lain yang ada saat penghentian. Bersihkan cache konfigurasi dan mulai kembali Laravel/Vite untuk pengembangan lokal.
+- [x] Verifikasi proses tunnel berhenti, URL publik lama merespons HTTP 530, halaman lokal 127.0.0.1 port 8000 merespons HTTP 200 dan Vite tersedia melalui loopback port 5173. Metadata proses privat diperbarui dengan status stopped.
+- [ ] Browser desktop/mobile belum diuji pada penghentian ini.
+
+## Perataan hero mobile — 11 November 2026
+
+- [x] Khusus lebar maksimal 700 px, letakkan konten hero di awal dengan padding atas 28 px. Rapikan jarak tagline sebelum logo tanpa mengubah susunan teks yang sudah diedit pengguna.
+- [x] Inspeksi logo publik menunjukkan ruang transparan kanan lebih lebar. Gunakan aspect-ratio dan object-fit pada mobile untuk memangkas ruang tersebut secara visual agar logo terpusat, tanpa memotong desain, meregangkan gambar atau mengubah aset asli. Aturan desktop dipertahankan.
+- [x] TypeScript, 20 tes frontend terkait hero/landing dan build produksi lulus. Chrome headless lokal pada lebar 320, 390, 430 dan 700 px memverifikasi jarak atas, pusat visual logo (selisih kurang dari 2 px) serta tidak ada overflow horizontal; desktop 1440 px tetap memakai rasio asli. Screenshot mobile 390 px diperiksa visual.
+- [ ] Perangkat HP fisik belum diuji. Belum commit/push/deploy.
+
+### Teks identitas di bawah hero mobile — 11 November 2026
+
+- [x] Kelompokkan kicker/tagline pada story-hero-caption. Khusus maksimal 700 px, urutkan caption setelah logo/countdown dan dorong ke bawah dengan flex serta margin otomatis. Sisakan minimal 32 px setelah countdown dan 24 px dari pita, termasuk ketika layar pendek membuat hero perlu bertambah tinggi.
+- [x] Pertahankan ruang atas logo pada mobile melalui margin 72 px. Chrome headless memverifikasi posisi logo/countdown pada lebar 390, 430 dan 700 px tetap dalam selisih kurang dari 1 px dari posisi sebelumnya; susunan desktop 1440 px tidak berubah. Lebar 320 px serta layar pendek 390 × 520 juga tidak mengalami teks bertumpuk atau overflow horizontal. Screenshot mobile diperiksa visual.
+- [x] TypeScript, 20 tes terkait hero/landing serta build produksi lulus. Tidak mengubah aset, data atau alur pendaftaran.
+- [ ] HP fisik belum diuji. Belum commit/push/deploy.
+
+### Tunnel demo diaktifkan kembali — 11 November 2026
+
+- [x] Bangun aset terbaru termasuk revisi hero mobile. Verifikasi koneksi PostgreSQL/Redis lokal; hentikan server Laravel/Vite development yang teridentifikasi, lalu jalankan Laravel PHP 8.4 tanpa reload serta Quick Tunnel cloudflared di latar belakang. Caffeinate mengikuti proses tunnel agar laptop tidak idle sleep selama sesi demo.
+- [x] Cadangkan environment dan penanda Vite sebelum mengubah konfigurasi. URL aplikasi/aset serta hostname Turnstile mengikuti tunnel baru, debug dimatikan, cookie HTTPS/host-only dan trusted proxy loopback. Mode uji Turnstile lokal yang sebelumnya aktif dipertahankan. Hapus public/hot agar pengunjung menggunakan aset build.
+- [x] Lokasi direktori privat berisi cadangan/log/metadata proses ditunjuk oleh /tmp/hakordia-current-tunnel-path; gunakan saat menghentikan atau memulihkan konfigurasi lokal. Jangan commit isi cadangan tersebut.
+- [x] Sebanyak 13 pemeriksaan HTTP publik lulus melalui curl dengan verifikasi TLS: halaman publik, login, perlindungan akun, health, CSS/JS build serta logo/poster/video. Tidak ada URL localhost/Vite atau aset HTTP pada HTML beranda. Build produksi lulus. Python lokal tidak memiliki rantai CA lengkap sehingga pemeriksaan dialihkan ke curl sistem tanpa menonaktifkan verifikasi TLS.
+- [ ] Browser/HP fisik serta transaksi pendaftaran melalui tunnel belum diuji pada pengaktifan ini. Turnstile nyata belum diverifikasi; laptop dan internet harus tetap aktif. Tidak mengubah deployment production.
+
+### Penghentian tunnel — 12 November 2026
+
+- [x] Hentikan cloudflared, caffeinate serta server Laravel sesi demo setelah memeriksa identitas proses. Pulihkan hanya tujuh pengaturan environment yang diubah untuk tunnel dari cadangan privat; konfigurasi lain dipertahankan. Bersihkan cache konfigurasi dan mulai kembali Laravel/Vite lokal.
+- [x] Proses tunnel terverifikasi berhenti. Laravel 127.0.0.1:8000 dan Vite 127.0.0.1:5173 merespons HTTP 200; public/hot mengarah ke Vite lokal. URL tunnel lama tidak lagi tersambung dari pemeriksaan curl (HTTP 000). Metadata sesi diperbarui menjadi stopped.
+- [ ] Browser/HP fisik belum diperiksa. Deployment production tidak diubah.
+
+## Isian maksimal peserta Undangan — 12 November 2026
+
+- [x] Simpan nilai editor max_uses sebagai string pada nilai awal, pembukaan edit dan perubahan input. Hapus konversi Number saat mengetik yang sebelumnya mengubah isian kosong menjadi 0. Payload penonaktifan serta data daftar tetap memakai angka dari server.
+- [x] Pertahankan required, min 1 dan max 100000 pada input; validasi integer/rentang pada server tidak berubah. Pemeriksaan langsung handler komponen membuktikan urutan kosong/100/0/kosong/250 tersimpan sesuai input tanpa memunculkan nol otomatis.
+- [x] TypeScript, seluruh 166 tes frontend dan build produksi lulus.
+- [ ] Browser interaktif serta penyimpanan ke database tidak diuji ulang. Belum commit/push/deploy.
+
+## Paket GitHub hero mobile dan isian Undangan — 12 November 2026
+
+- [x] Periksa seluruh diff workspace dan pertahankan penyesuaian pengguna pada teks, format CSS serta jarak caption dari pita. Paket mencakup Home, landing.css, Invitations, catatan implementasi dan changelog. Tidak membawa environment, log privat, aset build atau perubahan backend/migration.
+- [x] Fetch origin memverifikasi main lokal dan origin/main sama pada 66b2443 sebelum commit. Pemeriksaan pra-push mengulang TypeScript, seluruh 166 tes frontend, build produksi serta diff check; semuanya lulus.
+- [ ] Pengujian backend tidak diulang karena perubahan terbatas frontend/dokumentasi. HP fisik, GitHub Actions dan redeploy production belum diverifikasi; redeploy dilakukan pengguna.

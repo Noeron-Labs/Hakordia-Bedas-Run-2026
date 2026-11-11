@@ -27,7 +27,7 @@ const empty = {
     batch_id: "",
     institution_id: "",
     institution_name: "",
-    max_uses: 1,
+    max_uses: "1",
     active: true,
 };
 
@@ -66,7 +66,7 @@ export default function Invitations({
                       batch_id: String(row.batch_id),
                       institution_id: String(row.institution_id || ""),
                       institution_name: row.institution_name || "",
-                      max_uses: row.max_uses,
+                      max_uses: String(row.max_uses),
                       active: row.active,
                   }
                 : { ...empty },
@@ -367,7 +367,7 @@ export default function Invitations({
                                     onChange={(event) =>
                                         f.setData(
                                             "max_uses",
-                                            Number(event.target.value),
+                                            event.target.value,
                                         )
                                     }
                                 />

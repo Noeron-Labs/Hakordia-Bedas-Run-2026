@@ -92,9 +92,14 @@ export default function Home({
                     <HeroVideo />
                     <div className="story-intro-layout">
                         <div className="story-intro-copy">
-                            <span data-reveal className="story-kicker">
-                                HARI ANTIKORUPSI SEDUNIA
-                            </span>
+                            <div className="story-hero-caption">
+                                <span data-reveal className="story-kicker">
+                                    HARI ANTIKORUPSI SEDUNIA 2026
+                                </span>
+                                <p className="story-hero-tagline">
+                                    BERANTAS KORUPSI UNTUK NEGERI
+                                </p>
+                            </div>
                             <h1 id="event-title">
                                 <span className="sr-only">
                                     HAKORDIA BEDAS RUN 2026
@@ -107,9 +112,6 @@ export default function Home({
                                     fetchPriority="high"
                                 />
                             </h1>
-                            <p className="story-hero-tagline">
-                                #BERANTAS KORUPSI UNTUK NEGERI
-                            </p>
                             <div className="story-hero-registration">
                                 <RegistrationCountdown />
                             </div>
@@ -794,7 +796,10 @@ export default function Home({
                                 <strong>Hubungi panitia</strong>
                                 {settings.contacts?.length ? (
                                     settings.contacts.map((contact, index) => (
-                                        <div className="story-contact-row" key={index}>
+                                        <div
+                                            className="story-contact-row"
+                                            key={index}
+                                        >
                                             <span>{contact.name}</span>
                                             {contact.whatsapp && (
                                                 <a

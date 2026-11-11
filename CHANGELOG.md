@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+- Perbaiki isian Maksimal Peserta Undangan agar dapat dikosongkan saat mengetik; pertahankan validasi wajib dan rentang 1–100.000.
+- Rapikan hero mobile: pusatkan logo resmi dan pindahkan teks identitas ke bagian bawah di atas pita, dengan jarak aman dari countdown dan ornamen. Sertakan penyesuaian ukuran teks/jarak landing yang ada di workspace.
+
 - Batasi pendamping pendaftaran Undangan hanya bagi penyandang disabilitas. Pilihan tetap opsional, data pendamping dibersihkan saat disabilitas dilepas dan server menolak paket yang tidak memenuhi syarat.
 
 ### Pembaruan 10 November 2026
