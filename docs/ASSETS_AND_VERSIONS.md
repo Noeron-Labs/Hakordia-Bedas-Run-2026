@@ -2,6 +2,12 @@
 
 ## Inspeksi aset
 
+### Koreksi kategori jersey — 12 November 2026
+
+Sesuai koreksi panitia, galeri landing memakai `jersey-2k.webp` untuk pilihan 5K (502 × 497) dan `jersey-5k.webp` untuk pilihan 2K (508 × 491). Nama berkas historis tidak mencerminkan kategori yang benar; file asli/turunan tidak diubah. Label pilihan dan alt tetap mengikuti kategori peserta. Dimensi HTML mengikuti ukuran berkas aktual.
+
+Pada paket push yang sama, pertahankan penggantian `bib-benefit-5k.webp` oleh pengguna: 5950 × 4200 / 270.178 byte, contoh BIB M5 1801 dengan kolom nama/kontak kosong. Gambar ditinjau visual dan tidak dikodekan ulang. Tes membatasi khusus berkas ini di bawah 300.000 byte; batas aset lain tetap. Ukuran ini menggantikan inventaris pratinjau 5K historis 38.264 byte di bawah.
+
 ### Surat publik — 6 November 2026
 
 Ketiga PDF satu halaman diperiksa melalui ekstraksi teks dan render visual; dokumen berupa formulir kosong/pemberitahuan panitia. Salinan publik identik secara SHA-256 dengan master lokal. Tidak mengubah redaksi, kolom, atau tanda tangan dokumen asli.

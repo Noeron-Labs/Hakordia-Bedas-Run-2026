@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+- Perbaiki URL pagination production di belakang proxy HTTPS agar tautan halaman peserta, validasi dan paginator lain mengikuti skema APP_URL, dengan filter tetap dipertahankan.
+- Koreksi gambar jersey pada pilihan 5K/2K. Sertakan perubahan workspace pada informasi Instagram resmi dan gambar contoh BIB 5K; sesuaikan pemeriksaan landing dengan tampilan terbaru.
+
 - Perbaiki isian Maksimal Peserta Undangan agar dapat dikosongkan saat mengetik; pertahankan validasi wajib dan rentang 1–100.000.
 - Rapikan hero mobile: pusatkan logo resmi dan pindahkan teks identitas ke bagian bawah di atas pita, dengan jarak aman dari countdown dan ornamen. Sertakan penyesuaian ukuran teks/jarak landing yang ada di workspace.
 

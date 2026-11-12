@@ -615,10 +615,10 @@ export default function Home({
                             <div className="story-kit-product">
                                 <img
                                     key={jersey}
-                                    src={`/assets/jersey-${jersey}.webp`}
+                                    src={`/assets/jersey-${jersey === "5k" ? "2k" : "5k"}.webp`}
                                     alt={`Desain jersey resmi ${jersey.toUpperCase()}, tampak depan dan belakang`}
-                                    width={jersey === "5k" ? 620 : 605}
-                                    height="600"
+                                    width={jersey === "5k" ? 502 : 508}
+                                    height={jersey === "5k" ? 497 : 491}
                                     loading="lazy"
                                 />
                             </div>
@@ -793,8 +793,21 @@ export default function Home({
                                 JAWAB
                             </h2>
                             <div className="story-contact">
-                                <strong>Hubungi panitia</strong>
-                                {settings.contacts?.length ? (
+                                <span className="text-sm">
+                                    Informasi selengkapnya akan diumumkan
+                                    melalui akun Instagram resmi
+                                    <br />
+                                    <a
+                                        href="https://www.instagram.com/hakordiabedasrun/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold"
+                                    >
+                                        @hakordiabedasrun
+                                    </a>
+                                </span>
+                                {/* <strong>Hubungi panitia</strong> */}
+                                {/* {settings.contacts?.length ? (
                                     settings.contacts.map((contact, index) => (
                                         <div
                                             className="story-contact-row"
@@ -820,7 +833,7 @@ export default function Home({
                                     ))
                                 ) : (
                                     <p>Kontak resmi akan diumumkan.</p>
-                                )}
+                                )} */}
                             </div>
                         </div>
                         <div className="faq-list">

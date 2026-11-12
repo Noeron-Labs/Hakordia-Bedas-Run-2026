@@ -1235,3 +1235,25 @@ Catat tanggal, tahap selesai, file penting, pemeriksaan yang dijalankan beserta 
 - [x] Periksa seluruh diff workspace dan pertahankan penyesuaian pengguna pada teks, format CSS serta jarak caption dari pita. Paket mencakup Home, landing.css, Invitations, catatan implementasi dan changelog. Tidak membawa environment, log privat, aset build atau perubahan backend/migration.
 - [x] Fetch origin memverifikasi main lokal dan origin/main sama pada 66b2443 sebelum commit. Pemeriksaan pra-push mengulang TypeScript, seluruh 166 tes frontend, build produksi serta diff check; semuanya lulus.
 - [ ] Pengujian backend tidak diulang karena perubahan terbatas frontend/dokumentasi. HP fisik, GitHub Actions dan redeploy production belum diverifikasi; redeploy dilakukan pengguna.
+
+## Koreksi gambar jersey landing — 12 November 2026
+
+- [x] Inspeksi kedua turunan jersey dan tukar pemetaan kategori: pilihan 5K menggunakan jersey-2k.webp, pilihan 2K menggunakan jersey-5k.webp. Pertahankan label/alt sesuai pilihan dan sesuaikan width/height dengan dimensi aktual. Aset tidak diubah; perubahan kontak Instagram pengguna pada Home dipertahankan.
+- [x] TypeScript, lima tes landing terkait serta build produksi lulus. Chrome headless lokal memeriksa pergantian 5K → 2K → 5K beserta sumber gambar, alt dan dimensi.
+- [ ] HP fisik belum diuji; tes kontak di luar cakupan perubahan ini tidak diulang. Belum commit/push/deploy.
+
+## Pagination HTTPS Peserta dan Validasi — 12 November 2026
+
+- [x] Telusuri kedua halaman, useAutomaticFilters beserta pemakaian dashboard race pack, Link bersama dan query paginator server. Reproduksi tes menunjukkan URL aset/redirect HTTPS tidak otomatis memperbaiki path paginator: request HTTP dari reverse proxy menghasilkan next_page_url HTTP meskipun APP_URL HTTPS. Tes baru gagal sebelum perubahan dengan URL HTTP aktual.
+- [x] Pada kondisi production/APP_URL HTTPS yang sudah tersedia, gunakan URL.current pada resolver path Paginator bersama. Tautan halaman mengikuti skema HTTPS tanpa mengubah filter, ukuran halaman, query/otorisasi, kepercayaan proxy atau data. HTTP lokal tetap dipertahankan.
+- [x] HttpsUrlsTest memeriksa HTTPS melalui proxy, filter, halaman berikut/sebelumnya dan pagination HTTP lokal. PaginationLinksTest memakai 31 pengajuan sintetis pada PostgreSQL hakordia_test loopback yang diverifikasi; kedua endpoint Inertia berpindah 1 → 2 → 1 dengan filter utuh, baris berbeda, tanpa duplikasi/kehilangan data. Lingkungan tes dipulihkan sebelum rollback migrasi.
+- [x] Sebanyak 18 tes backend terkait (494 assertion), 17 tes frontend terkait, TypeScript, build produksi, Pint dan diff check lulus. Chrome headless memakai bundle produksi dengan respons Inertia sintetis untuk memeriksa klik Berikutnya/Sebelumnya pada kedua halaman; berhasil tanpa error JavaScript. Percobaan browser dengan Vite lokal terhalang kebijakan loopback IPv6/CORS, sehingga pemeriksaan dilanjutkan memakai bundle produksi tanpa mengubah konfigurasi development pengguna.
+- [x] Perbarui CHANGELOG serta panduan penerapan; perbaikan tidak membutuhkan migration/reset. Perubahan Home/aset BIB pengguna yang ada di workspace tidak disentuh.
+- [ ] Konfigurasi dan klik pada VPS production belum diverifikasi langsung. Belum commit/push/deploy; perlu redeploy image aplikasi setelah perubahan dikirim.
+
+## Paket push pagination dan landing — 12 November 2026
+
+- [x] Fetch origin memverifikasi main lokal dan remote tidak divergen sebelum commit. Paket mencakup perbaikan pagination, regresi, koreksi jersey dan perubahan workspace pengguna pada Instagram serta gambar BIB 5K. Inspeksi visual BIB memperlihatkan desain contoh, tanpa data peserta asli. Environment, migration dan konfigurasi volume tidak diubah.
+- [x] Tiga tes landing awal gagal karena ekspektasi kontak WhatsApp lama dan gambar BIB pengganti berukuran 270.178 byte. Sesuaikan pengujian ke Instagram resmi yang kini ditampilkan, pertahankan tes FAQ dinamis/escape, dan beri anggaran khusus BIB 5K maksimal 300.000 byte tanpa melonggarkan batas aset lainnya.
+- [x] Pemeriksaan pra-push mengulang TypeScript, 166 tes frontend dan build produksi dengan hasil lulus. Pengujian backend terkait dijalankan pada PostgreSQL hakordia_test lokal yang diverifikasi, mencakup HTTPS, pagination kedua tabel, filter, laporan peserta dan dashboard race pack.
+- [ ] Hasil GitHub Actions dan deployment production belum diperiksa. Pengguna melakukan redeploy pada resource/volume yang sama; tidak memerlukan reset atau migration untuk paket ini. Pertahankan APP_KEY/NIK_HMAC_KEY serta volume database/upload yang sudah ada.

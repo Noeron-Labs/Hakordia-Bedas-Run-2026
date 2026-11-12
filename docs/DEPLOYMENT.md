@@ -2,6 +2,8 @@
 
 ## Paket dan batas saat ini
 
+Perbaikan pagination 12 November 2026: pada production dengan APP_URL HTTPS, resolver path paginator memakai pembentuk URL Laravel yang sudah dipaksa HTTPS. Ini mencegah tautan Berikutnya/Sebelumnya berbentuk HTTP ketika TLS berakhir di proxy. Redeploy image aplikasi yang memuat perubahan AppServiceProvider; tidak ada migration/reset database atau perubahan trusted proxy yang diperlukan untuk perbaikan ini. Setelah redeploy, muat ulang halaman peserta/validasi dan periksa perpindahan halaman beserta filter.
+
 Gunakan `compose.yaml`, `Dockerfile`, dan konfigurasi dalam `docker/`. Layanan: Nginx, PHP-FPM, worker, scheduler, PostgreSQL, Redis. Worker dan scheduler memakai **image aplikasi yang sama**. Database dan Redis tidak mempublikasikan port production. Compose development mempublikasikannya hanya ke loopback.
 
 Ekspor peserta memakai PhpSpreadsheet dan menghasilkan `.xlsx`. Dockerfile memasang `libzip` dan ekstensi PHP `zip`; bangun ulang image app/web setelah pembaruan ini, memakai `composer.lock` yang disertakan. Instalasi PHP di luar Docker perlu memenuhi `composer check-platform-reqs --no-dev` termasuk ZIP, DOM, SimpleXML, XMLReader, dan XMLWriter. Tidak ada migration database untuk perubahan format ekspor.

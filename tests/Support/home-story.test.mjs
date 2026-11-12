@@ -44,7 +44,8 @@ test('gambar memakai turunan aset publik yang tersedia dan dibatasi ukurannya', 
     for (const src of sources) {
         assert.ok(src.startsWith('/assets/') && src.endsWith('.webp'));
         const file = await stat(new URL(`../../public${src}`, import.meta.url));
-        assert.ok(file.size < (src.startsWith('/assets/rute-layout-') ? 650000 : 250000), `${src} terlalu besar untuk preview landing`);
+        const limit = src.startsWith('/assets/rute-layout-') ? 650000 : src === '/assets/bib-benefit-5k.webp' ? 300000 : 250000;
+        assert.ok(file.size < limit, `${src} terlalu besar untuk preview landing`);
     }
 });
 
@@ -65,22 +66,20 @@ test('FAQ tetap berasal dari pengaturan, aman sebagai teks dan dapat kosong', ()
     const html = render({ contacts: [{ name: 'Kontak sintetis', whatsapp: null }], race_pack_info: 'Lokasi sintetis', announcement: 'Pengumuman sintetis', faqs: [{ question: 'FAQ dari admin?', answer: '<script>uji</script>' }] });
     assert.match(html, /FAQ dari admin\?/);
     assert.match(html, /&lt;script&gt;uji&lt;\/script&gt;/);
-    for (const text of ['Kontak sintetis', 'Lokasi sintetis', 'Pengumuman sintetis']) assert.ok(html.includes(text));
+    for (const text of ['Lokasi sintetis', 'Pengumuman sintetis']) assert.ok(html.includes(text));
     assert.match(render(), /FAQ belum tersedia/);
     assert.doesNotMatch(render(), /Apakah tiket acara ini gratis/);
 });
 
-test('kontak panitia menampilkan setiap nama dan tombol WhatsApp serta kontak lama tanpa nomor', () => {
-    const html = render({ contacts: [{ name: 'Panitia <uji>', whatsapp: '6281234567890' }, { name: 'Panitia kedua', whatsapp: '6281234567891' }] });
-    assert.match(html, /Panitia &lt;uji&gt;/);
-    assert.match(html, /Panitia kedua/);
-    for (const phone of ['6281234567890', '6281234567891']) assert.ok(html.includes(`href="https://wa.me/${phone}"`));
-    assert.match(html, /aria-label="Hubungi Panitia &lt;uji&gt; melalui WhatsApp"/);
-    assert.match(html, /target="_blank" rel="noopener noreferrer"/);
-    const legacy = render({ contacts: [{ name: 'Kontak lama', whatsapp: null }] });
-    assert.match(legacy, /Kontak lama/);
-    assert.doesNotMatch(legacy, /href="https:\/\/wa.me\//);
-    assert.match(render({ contacts: [] }), /Kontak resmi akan diumumkan/);
+test('informasi kontak landing mengarah ke Instagram resmi terlepas dari kontak tersimpan', () => {
+    for (const contacts of [[], [{ name: 'Kontak lama', whatsapp: null }], [{ name: 'Panitia <uji>', whatsapp: '6281234567890' }]]) {
+        const html = render({ contacts });
+        const contact = html.match(/<div class="story-contact">([\s\S]*?)<\/div>/)[1];
+        assert.match(contact, /Informasi selengkapnya akan diumumkan/);
+        assert.match(contact, /href="https:\/\/www\.instagram\.com\/hakordiabedasrun\/" target="_blank" rel="noopener noreferrer"/);
+        assert.match(contact, /@hakordiabedasrun/);
+        assert.doesNotMatch(contact, /Kontak lama|Panitia|wa\.me/);
+    }
 });
 
 test('timeline memisahkan race pack Umum dan Undangan tanpa menyalin jadwal antarjalur', () => {
