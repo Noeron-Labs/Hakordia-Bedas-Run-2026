@@ -2,6 +2,13 @@
 
 ## Belum dirilis
 
+### Pembaruan 13 November 2026
+
+- Tambahkan skeleton hijau-krem untuk gambar landing/navbar yang belum termuat. Loader awal menunggu logo hero/navbar, poster dan font; gambar lain tetap lazy dan video menyusul. Pertahankan fallback, penanganan error, reduced motion dan layout gambar yang stabil.
+- Ganti PDF surat persetujuan orang tua/wali dan surat kuasa pengambilan race pack dengan dokumen terbaru panitia pada URL unduhan yang sama.
+- Sertakan laporan simulasi war tiket 13 November beserta batas hasil dan catatan perbaikan trusted proxy production yang sudah disetujui serta diterapkan. Kapasitas ribuan pengunjung setelah perbaikan belum diuji ulang.
+- Paket ini tidak mengubah migration, database, environment, Docker/Compose atau volume; redeploy pada resource yang sama tanpa reset data.
+
 - Perbaiki URL pagination production di belakang proxy HTTPS agar tautan halaman peserta, validasi dan paginator lain mengikuti skema APP_URL, dengan filter tetap dipertahankan.
 - Koreksi gambar jersey pada pilihan 5K/2K. Sertakan perubahan workspace pada informasi Instagram resmi dan gambar contoh BIB 5K; sesuaikan pemeriksaan landing dengan tampilan terbaru.
 

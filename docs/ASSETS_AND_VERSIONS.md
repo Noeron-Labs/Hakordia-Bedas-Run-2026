@@ -2,6 +2,14 @@
 
 ## Inspeksi aset
 
+### Penggantian surat kuasa race pack — 13 November 2026
+
+Ganti `public/documents/surat-kuasa-pengambilan-race-pack.pdf` dengan `Surat Kuasa Pengambilan Racepack.pdf` dari Downloads pengguna. PDF formulir kosong satu halaman/69.034 byte diperiksa lewat ekstraksi teks dan render visual; menyebut Fun Run 5K dan Inclusive Walk 2K. Salinan publik identik byte demi byte dengan sumber tanpa perubahan isi, sumber dipertahankan dan salinan lama dicadangkan pada tmp lokal yang diabaikan Git. URL halaman Unduh Dokumen tetap sama. Inventaris 6 November di bawah adalah riwayat sebelum penggantian.
+
+### Penggantian surat persetujuan orang tua/wali — 13 November 2026
+
+Gunakan PDF panitia `Surat Persetujuan Orang Tua-Wali  5K Fun Run HAKORDIA BEDAS RUN 2026.pdf` dari direktori Downloads pengguna sebagai pengganti `public/documents/surat-persetujuan-orang-tua.pdf`. Dokumen satu halaman/68.800 byte diperiksa melalui ekstraksi teks dan render visual; berupa formulir kosong dengan judul peserta di bawah 17 tahun · 5K Fun Run. Salinan publik identik byte demi byte dengan sumber, tanpa perubahan redaksi. Sumber tetap utuh dan salinan publik sebelumnya dicadangkan pada tmp lokal yang diabaikan Git. URL tetap sama agar halaman Unduh Dokumen serta formulir Umum/Undangan/pendamping memakai pengganti ini. Inventaris 6 November di bawah merupakan riwayat sebelum penggantian.
+
 ### Koreksi kategori jersey — 12 November 2026
 
 Sesuai koreksi panitia, galeri landing memakai `jersey-2k.webp` untuk pilihan 5K (502 × 497) dan `jersey-5k.webp` untuk pilihan 2K (508 × 491). Nama berkas historis tidak mencerminkan kategori yang benar; file asli/turunan tidak diubah. Label pilihan dan alt tetap mengikuti kategori peserta. Dimensi HTML mengikuti ukuran berkas aktual.

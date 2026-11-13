@@ -1,5 +1,9 @@
 # Spesifikasi HAKORDIA BEDAS RUN 2026
 
+## Revisi 13 November 2026 — Loading awal dan skeleton landing
+
+Loader awal menunggu tampilan awal siap (logo hero/navbar, poster hero dan font) tanpa menunggu seluruh gambar di halaman atau video selesai diunduh. Countdown/tautan tetap berasal dari render halaman, dan fallback 4,5 detik menjaga halaman bisa dibuka saat aset lambat/gagal. Video menyusul dengan poster sebagai fallback; gambar lain tetap lazy. Gambar landing/navbar yang belum termuat memakai skeleton gradasi hijau-krem sesuai dimensi layout, dilepas saat load/error; alt tetap menjadi fallback jika gagal. Animasi skeleton hanya aktif pada section terlihat/navbar dan statis untuk reduced motion. Pergantian kategori jersey/rute memakai siklus skeleton gambar baru. Tidak memaksa unduhan semua aset pada kunjungan awal.
+
 Status: hasil perencanaan bersama pengguna, 1 November 2026. Dokumen ini menjadi acuan implementasi; bagian default/usulan dibedakan dari keputusan yang telah disepakati.
 
 ## 1. Tujuan dan identitas acara

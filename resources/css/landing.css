@@ -6,16 +6,24 @@ html:has(.landing-story) {
 body:has(.landing-story) {
     background: var(--cream);
 }
-.landing-story[data-images="on"] img[loading="lazy"] {
-    opacity: 0;
-    transition: opacity 240ms ease-out;
+:is(.landing-story, .landing-header)[data-images="on"] img:not([data-loaded]) {
+    color: transparent;
+    border-radius: 12px;
+    background: linear-gradient(110deg, #dce7cd 25%, #f6f7ed 45%, #dce7cd 65%);
+    background-size: 240% 100%;
+    animation: landing-image-skeleton 1.6s ease-in-out infinite paused;
 }
-.landing-story[data-images="on"] img[loading="lazy"][data-loaded] {
-    opacity: 1;
+.landing-story[data-images="on"] .is-inview img:not([data-loaded]),
+.landing-header[data-images="on"] img:not([data-loaded]) {
+    animation-play-state: running;
+}
+@keyframes landing-image-skeleton {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .landing-story[data-images="on"] img[loading="lazy"] {
-        transition: none;
+    :is(.landing-story, .landing-header)[data-images="on"] img:not([data-loaded]) {
+        animation: none;
     }
 }
 /* Ruang header tetap; perubahan saat scroll hanya mengubah permukaan dan transform. */

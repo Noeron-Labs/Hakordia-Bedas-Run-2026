@@ -17,8 +17,10 @@ function deferred() {
     return { promise, resolve, reject };
 }
 
-function setupImages(loader = true) {
+function setupImages(loader = true, fonts = Promise.resolve(), withHeader = false) {
     const logo = deferred(), poster = deferred(), listeners = new Map(), events = [];
+    const headerLogo = deferred(), headerListeners = new Map();
+    let header = null;
     class ImageMock {
         dataset = {};
         complete = false;
@@ -30,6 +32,8 @@ function setupImages(loader = true) {
         set src(value) { downloads.push(value); }
     };
     globalThis.document = {
+        fonts: { ready: fonts },
+        querySelector: () => header,
         getElementById: () => loader ? {} : null,
         dispatchEvent: event => events.push(event.type),
     };
@@ -42,8 +46,17 @@ function setupImages(loader = true) {
         addEventListener: (name, callback, capture) => { assert.equal(capture, true); listeners.set(name, callback); },
         removeEventListener: (name, callback, capture) => { assert.equal(capture, true); assert.equal(listeners.get(name), callback); listeners.delete(name); },
     };
+    const headerImage = new ImageMock();
+    headerImage.decode = () => headerLogo.promise;
+    if (withHeader) header = {
+        dataset: {},
+        querySelectorAll: () => [headerImage],
+        querySelector: () => headerImage,
+        addEventListener: (name, callback) => headerListeners.set(name, callback),
+        removeEventListener: name => headerListeners.delete(name),
+    };
     const stop = prepareLanding(root);
-    return { logo, poster, root, events, listeners, downloads, cached, pending, ImageMock, stop };
+    return { logo, poster, root, events, listeners, downloads, cached, pending, ImageMock, stop, header, headerImage, headerLogo, headerListeners };
 }
 
 test('loader menunggu logo dan poster hero, lalu selesai tanpa menunggu gambar lazy atau video', async () => {
@@ -55,6 +68,34 @@ test('loader menunggu logo dan poster hero, lalu selesai tanpa menunggu gambar l
     assert.deepEqual(t.events, ['hakordia:landing-ready']);
     assert.equal(t.pending.dataset.loaded, undefined);
     t.stop();
+});
+
+test('loader menunggu font utama siap setelah gambar hero, kegagalan font tidak mengunci halaman', async () => {
+    for (const failed of [false, true]) {
+        const fonts = deferred();
+        const t = setupImages(true, fonts.promise);
+        t.logo.resolve(); t.poster.resolve(); await flush();
+        assert.deepEqual(t.events, []);
+        if (failed) fonts.reject(new Error('font gagal'));
+        else fonts.resolve();
+        await flush();
+        assert.deepEqual(t.events, ['hakordia:landing-ready']);
+        t.stop();
+    }
+});
+
+test('logo navbar ikut ditunggu dan skeleton/listener header dibersihkan saat navigasi', async () => {
+    const t = setupImages(true, Promise.resolve(), true);
+    assert.equal(t.header.dataset.images, 'on');
+    t.logo.resolve(); t.poster.resolve(); await flush();
+    assert.deepEqual(t.events, []);
+    t.headerListeners.get('load')({ target: t.headerImage });
+    assert.equal(t.headerImage.dataset.loaded, 'true');
+    t.headerLogo.resolve(); await flush();
+    assert.deepEqual(t.events, ['hakordia:landing-ready']);
+    t.stop();
+    assert.equal(t.header.dataset.images, undefined);
+    assert.equal(t.headerListeners.size, 0);
 });
 
 test('kegagalan salah satu gambar hero tetap menyelesaikan loader', async () => {

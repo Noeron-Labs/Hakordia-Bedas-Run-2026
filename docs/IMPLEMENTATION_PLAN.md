@@ -1,5 +1,40 @@
 # Rencana implementasi dan validasi
 
+## Paket GitHub skeleton landing dan surat panitia — 13 November 2026
+
+- [x] Periksa seluruh diff: skeleton/kesiapan aset landing, dua PDF formulir kosong panitia, tes terkait, catatan aset/brief serta laporan pengujian. Tidak membawa .env, kunci, data peserta, log/fixture privat, PDF laporan hasil generate atau aset build. Tidak ada perubahan backend/migration, Docker/Compose maupun volume.
+- [x] Fetch origin memverifikasi main lokal dan origin/main sama pada e6cc9b0 sebelum commit. Pemeriksaan pra-push mengulang TypeScript, seluruh 168 tes frontend dan build produksi dengan hasil lulus; pemeriksaan diff/rahasia juga lulus. Backend tidak diulang karena source backend/dependensi tidak berubah; suite lengkap sebelumnya 262 tes/5.569 assertion lulus pada PostgreSQL terisolasi.
+- [ ] Hasil GitHub Actions dan redeploy paket ini belum diperiksa. Pengguna melakukan redeploy pada resource/volume yang sama; tidak memerlukan reset database atau migration baru. Pertahankan APP_KEY/NIK_HMAC_KEY serta environment trusted proxy yang sudah diperbaiki di Coolify.
+
+## Penggantian surat kuasa pengambilan race pack — 13 November 2026
+
+- [x] Inspeksi PDF pengganti satu halaman melalui teks/render visual. Cadangkan salinan lama di tmp lalu ganti salinan publik surat-kuasa-pengambilan-race-pack.pdf dengan PDF panitia, identik byte demi byte (69.034 byte). Sumber asli dan tautan halaman Unduh Dokumen dipertahankan; tidak mengubah data peserta atau alur perwakilan race pack.
+- [x] Tes halaman surat lulus; URL PDF lokal mengembalikan HTTP 200 dengan isi identik berkas pengganti. Tidak mengulang build/backend karena hanya salinan PDF statis dan dokumentasi yang berubah. Belum push/deploy; production belum diperiksa untuk penggantian ini.
+
+## Skeleton gambar dan kesiapan tampilan awal landing — 13 November 2026
+
+- [x] Pertahankan lazy loading gambar dan video yang menyusul poster. Loader awal kini menunggu decode logo hero/navbar, poster hero dan kesiapan font; countdown/tautan sudah dirender sebelum effect kesiapan berjalan. Fallback overlay maksimal 4,5 detik tetap membuka halaman ketika aset/bundle lambat atau gagal.
+- [x] Ganti area gambar transparan saat menunggu dengan skeleton gradasi hijau-krem pada gambar landing/navbar, memakai kotak/dimensi gambar yang sudah ada tanpa wrapper, dependensi atau request aset baru. Animasi hanya berjalan pada section terlihat/navbar, berhenti di luar layar dan dinonaktifkan untuk reduced motion. Gambar cache langsung terlihat; event load/error melepas skeleton dan kegagalan mempertahankan alt bawaan gambar. Listener/atribut header dan landing dibersihkan saat navigasi.
+- [x] Tes baru kesiapan font gagal pada implementasi awal, kemudian lulus setelah perubahan; tes logo navbar memeriksa penantian dan cleanup. Seluruh 168 tes frontend, TypeScript dan build produksi lulus. Chrome headless dengan bundle produksi memeriksa desktop 1440×900, mobile 390×844 dan reduced motion, memakai respons jadwal sintetis hanya di browser: font ditunda, gambar ditahan lalu dilepas, kegagalan gambar, pergantian jersey/rute, skeleton di luar layar dijeda, geometri layout tetap, tanpa overflow/error JavaScript. Screenshot desktop/mobile ditinjau visual; konfigurasi Vite/environment/database lokal tidak diubah.
+- [ ] HP fisik, browser selain Chrome dan production belum diperiksa. Tidak mengulang beban VPS, commit/push atau deploy; perubahan surat/dokumentasi lain dalam workspace tetap dipertahankan.
+
+## Penggantian surat persetujuan orang tua/wali — 13 November 2026
+
+- [x] Inspeksi PDF panitia pengganti melalui ekstraksi teks dan render visual satu halaman. Ganti salinan publik pada URL surat-persetujuan-orang-tua.pdf tanpa mengubah isi dokumen atau sumber asli; cadangkan salinan lama pada tmp yang diabaikan Git. Verifikasi salinan identik byte demi byte, 68.800 byte. Halaman Unduh Dokumen serta formulir Umum/Undangan/pendamping tetap memakai URL bersama yang sama.
+- [x] Tes halaman surat serta tautan lampiran anak Umum/Undangan lulus; HTTP lokal mengembalikan 200 dengan isi identik PDF pengganti. Build frontend produksi lulus. Belum push/deploy; tidak mengubah data peserta atau lampiran privat yang sudah diunggah. Browser interaktif dan deployment production tidak diuji pada penggantian aset ini.
+
+## Simulasi war tiket production terisolasi — 13 November 2026
+
+- [x] Buat PDF lengkap 10 halaman dari laporan terbaru, termasuk penerapan proxy yang disetujui. Seluruh paragraf/header/sel tabel dicocokkan melalui ekstraksi teks; render PDFKit desktop memverifikasi layout, tabel dan footer. Output lokal: output/pdf/Laporan_Simulasi_War_Tiket_HAKORDIA_2026-11-13.pdf. Tidak mengulang beban atau mengakses VPS pada pembuatan dokumen.
+- [x] Seluruh 166 tes frontend, TypeScript, build produksi serta 262 tes backend/5.569 assertion pada PostgreSQL lokal khusus lulus. Source aplikasi/web yang berjalan dicocokkan dengan source lokal terkait pendaftaran, HTTPS dan FPM.
+- [x] Production hanya menerima GET publik dan inspeksi agregat/statistik. Tidak melakukan reset/restore, migration, perubahan peserta, jadwal, kuota, environment atau restart production. Aktivitas peserta nyata tetap berjalan; agregat reservasi/pengajuan 75 → 79, tiket tetap 37.
+- [x] k6 production: campuran 20 request/detik dan status 25 request/detik lulus pada tahap singkat sekitar 30 detik. Campuran 30 gagal latensi; status 50 mengalami timeout dan dihentikan. Beban lebih tinggi/4.000 pengguna tidak dipaksakan setelah kegagalan.
+- [x] Stack VPS terpisah dengan database/Redis/network/volume/kunci baru menjalankan pendaftaran sintetis sampai tepat 300 slot, perebutan slot terakhir/NIK sama, retry, pembatasan satu IP, validasi admin, BIB/QR unik, PNG identik, race pack/photobooth idempoten dan ekspor satu Sheet1. Integritas lulus; beberapa target latensi/iterasi gagal. App uji dibatasi 1 CPU sehingga kapasitasnya tidak diekstrapolasi ke production.
+- [x] Chrome headless desktop/mobile memeriksa beranda production: HTTP 200, tanpa error JavaScript/overflow pada jendela observasi. Semua resource uji VPS dihapus, monitor/port forwarding dihentikan; beranda tetap HTTP 200 setelah pembersihan. Laporan lengkap: WAR_TICKET_READINESS_2026-11-13.md.
+- [ ] Kesiapan ribuan pengguna **belum lulus**. CPU steal mencapai 82,91%, FPM pernah mencapai max_children; memori tersedia masih minimal 12,41 GiB. Perlu investigasi host, evaluasi admission control dan retest setelah perbaikan.
+- [x] Setelah persetujuan pengguna, 13 November sekitar 17.52 WIB: tambahkan proxy aktual 10.0.7.2 ke TRUSTED_PROXIES production secara persisten di model environment Coolify dan environment Compose. Cadangkan konfigurasi privat, validasi hanya nilai proxy berubah, lalu recreate app/worker/scheduler dengan image sama tanpa build/pull/dependency restart; reload Nginx. Database/Redis/web tidak direkreasi, semua image/mount serta environment lain termasuk kunci tetap sama. Framework memverifikasi IP berbeda/HTTPS dari proxy tepercaya dan mengabaikan header peer tidak tepercaya; lima GET publik HTTP 200. Detail penerapan ada pada bagian 10 laporan. Tidak membuat endpoint diagnostik publik.
+- [ ] Turnstile nyata pada transaksi berbeban, beberapa sumber beban, uji berkelanjutan 30–60 menit, 4.000 pengguna serentak serta HP/scanner fisik belum diverifikasi. Tidak commit/push/deploy pada pekerjaan pengujian ini.
+
 Status 5 November 2026: format BIB berkode gender/kategori tersedia; implementasi lokal tahap 1–5, countdown, Undangan, batch per jalur, seri BIB, draf nomor khusus, validasi admin dan Cek Tiket dengan NIK tersedia; aturan bisnis telah diuji dengan PostgreSQL. Paket Docker awal pernah dibangun/dijalankan lokal, tetapi belum dibangun ulang untuk perubahan terbaru. QA browser terarah tersedia; QA perangkat fisik dan pengukuran VPS belum dilakukan. Gunakan `docs/PROJECT_BRIEF.md` sebagai sumber kebutuhan.
 
 ## Tahap 1 — Fondasi dan arah visual
