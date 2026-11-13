@@ -4,6 +4,7 @@
 
 ### Pembaruan 13 November 2026
 
+- Ganti PDF pemberitahuan perlindungan data pribadi dengan surat terbaru panitia bertanggal 12 November 2026 pada URL unduhan yang sama.
 - Tambahkan skeleton hijau-krem untuk gambar landing/navbar yang belum termuat. Loader awal menunggu logo hero/navbar, poster dan font; gambar lain tetap lazy dan video menyusul. Pertahankan fallback, penanganan error, reduced motion dan layout gambar yang stabil.
 - Ganti PDF surat persetujuan orang tua/wali dan surat kuasa pengambilan race pack dengan dokumen terbaru panitia pada URL unduhan yang sama.
 - Sertakan laporan simulasi war tiket 13 November beserta batas hasil dan catatan perbaikan trusted proxy production yang sudah disetujui serta diterapkan. Kapasitas ribuan pengunjung setelah perbaikan belum diuji ulang.

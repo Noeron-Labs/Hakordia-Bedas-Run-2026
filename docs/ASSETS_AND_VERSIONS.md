@@ -2,6 +2,10 @@
 
 ## Inspeksi aset
 
+### Penggantian surat pemberitahuan perlindungan data pribadi — 13 November 2026
+
+Ganti `public/documents/surat-pemberitahuan-perlindungan-data-pribadi.pdf` dengan `Surat Pemberitahuan Pelindungan Data Pribadi — HAKORDIA BEDAS RUN 2026.pdf` dari Downloads pengguna. PDF satu halaman/63.161 byte diperiksa lewat ekstraksi teks dan render visual; naskah pemberitahuan panitia bertanggal 12 November 2026. Salinan publik identik byte demi byte dengan sumber tanpa perubahan redaksi; sumber dipertahankan dan salinan publik lama dicadangkan pada tmp lokal yang diabaikan Git. URL pada halaman Unduh Dokumen tetap sama. Inventaris 6 November di bawah merupakan riwayat sebelum penggantian.
+
 ### Penggantian surat kuasa race pack — 13 November 2026
 
 Ganti `public/documents/surat-kuasa-pengambilan-race-pack.pdf` dengan `Surat Kuasa Pengambilan Racepack.pdf` dari Downloads pengguna. PDF formulir kosong satu halaman/69.034 byte diperiksa lewat ekstraksi teks dan render visual; menyebut Fun Run 5K dan Inclusive Walk 2K. Salinan publik identik byte demi byte dengan sumber tanpa perubahan isi, sumber dipertahankan dan salinan lama dicadangkan pada tmp lokal yang diabaikan Git. URL halaman Unduh Dokumen tetap sama. Inventaris 6 November di bawah adalah riwayat sebelum penggantian.

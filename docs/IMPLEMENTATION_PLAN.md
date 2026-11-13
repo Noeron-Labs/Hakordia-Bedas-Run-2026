@@ -1,5 +1,11 @@
 # Rencana implementasi dan validasi
 
+## Penggantian surat pemberitahuan perlindungan data pribadi — 13 November 2026
+
+- [x] Inspeksi teks dan render visual PDF panitia satu halaman. Cadangkan salinan lama di tmp lalu ganti salinan publik surat-pemberitahuan-perlindungan-data-pribadi.pdf dengan PDF pengganti, identik byte demi byte (63.161 byte). Sumber asli dan tautan halaman Unduh Dokumen dipertahankan; tidak mengubah isi surat, data peserta atau logika aplikasi.
+- [x] Tes halaman surat lulus; URL PDF lokal mengembalikan HTTP 200 dengan isi identik berkas pengganti. Pemeriksaan pra-push mengulang tes halaman surat, identitas SHA-256 PDF dan diff check; hanya empat berkas PDF/dokumentasi yang disiapkan. Fetch origin memverifikasi main lokal/remote sama pada 3368f50. Build/backend tidak diulang karena hanya PDF statis dan dokumentasi yang berubah.
+- [ ] GitHub Actions dan redeploy pengguna belum diverifikasi. Tidak membutuhkan migration/reset; pertahankan resource, volume dan kunci production yang sama.
+
 ## Paket GitHub skeleton landing dan surat panitia — 13 November 2026
 
 - [x] Periksa seluruh diff: skeleton/kesiapan aset landing, dua PDF formulir kosong panitia, tes terkait, catatan aset/brief serta laporan pengujian. Tidak membawa .env, kunci, data peserta, log/fixture privat, PDF laporan hasil generate atau aset build. Tidak ada perubahan backend/migration, Docker/Compose maupun volume.
