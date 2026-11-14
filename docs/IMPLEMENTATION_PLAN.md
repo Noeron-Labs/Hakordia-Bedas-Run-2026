@@ -1,5 +1,16 @@
 # Rencana implementasi dan validasi
 
+## Uji kesiapan war ulang — 14 November 2026 sore
+
+- [x] Tetapkan target pengguna 19.00 WIB dan batas pengujian production 18.30 WIB. Production diuji hanya melalui GET; seluruh pengiriman sintetis dan perebutan kuota/BIB/QR memakai PostgreSQL terisolasi. Dua pengajuan Umum tetap pending; Undangan tetap berjalan dan bertambah selama pengujian.
+- [x] Temukan satu worker Nginx lama yang masih melayani konfigurasi tanpa antrean terbaru; hentikan secara graceful setelah verifikasi proses. Header diagnostik sementara dilepas. Retest admission konsisten sekitar 248 formulir/30 detik: 4.020 dan 9.991 request/30 detik tanpa 5xx atau iterasi terlewat.
+- [x] Perbaiki limiter konfirmasi (600/IP, 20/sesi per menit) dan wilayah (1.200/IP, 60/sesi per menit), disertai regresi jaringan bersama dan spam sesi. Source/route cache app, worker, scheduler cocok; FPM direload tanpa reset, migration atau recreate container.
+- [x] 269 tes backend PostgreSQL/6.090 assertion, 175 tes frontend, TypeScript, build Docker app/web/frontend, Pint dan tes Nginx lulus. Simulasi 300 slot Umum, 61 Undangan, 91 pendaftar satu IP, 400 request wilayah satu IP, serta E2E tiket/QR/race pack/booth/ekspor lulus. Cache 496 data wilayah publik Bandung/Jawa Barat dipersiapkan (309 baru, 187 sudah ada).
+- [x] Retest origin status dan trafik campuran hingga 200 request/detik lulus. Pemeriksaan ringan terakhir 21 endpoint HTTP 200 sekitar 0,27–0,46 detik. Backup database berhasil direstore di PostgreSQL baru tanpa jaringan; backup akhir database/unggahan/config dibuat 16.29 WIB dan diverifikasi terpisah di luar Git.
+- [x] Pemeriksaan penutup 16.40 WIB: empat layanan utama healthy; worker/scheduler running, empat worker Nginx terkini, data Umum tetap dua pending dan Undangan 165. Backup akhir di VPS/laptop cocok checksum dan direstore lagi pada PostgreSQL terisolasi. Hentikan seluruh generator/monitor uji, hapus container/jaringan/volume sintetis lokal, lalu tutup SSH agen.
+- [ ] Kapasitas 4.000 POST/VU serentak belum terbukti. Uji WAN berfluktuasi, satu probe melewati tiga detik dan CPU steal sampel mencapai 71%; hPanel menurut pengguna tidak menampilkan peringatan. Burst 300/detik melewatkan iterasi, sehingga target lebih tinggi tidak dilanjutkan. Rincian dan batas verifikasi: [REWAR_READINESS_2026-11-14.md](REWAR_READINESS_2026-11-14.md).
+- [ ] Pengguna perlu menyimpan jadwal/status Terjadwal Umum pukul 19.00 WIB; pemeriksaan 16.24 masih closed dengan waktu lama. Jangan redeploy image/repository lama sebelum source hotfix terbaru dipush dan dirilis bersama. Tidak mengaktifkan layanan edge/DNS, mengubah paket VPS atau memulihkan production.
+
 ## Insiden war tiket dan backup — 14 November 2026
 
 - [x] Terapkan mitigasi cache opsi/polling publik tanpa mengubah transaksi kuota/BIB; 52 tes PostgreSQL lokal terkait lulus, 700 assertion. Catatan perubahan langsung dan keterbatasan ada di docs/INCIDENT_2026-11-14.md.
@@ -10,7 +21,7 @@
 - [x] Verifikasi akhir: 265 tes backend PostgreSQL terisolasi (5.618 assertion), 175 tes frontend, TypeScript, build produksi dan Pint lulus. Tes Nginx sintetis membuktikan isolasi HTML/JSON/status, pengecualian cookie/private form, throttling/Inertia redirect dan prioritas hold; ditambahkan pada CI. Chrome desktop/mobile production memeriksa Home/formulir/halaman tunggu, tanpa error JS/overflow/permintaan video.
 - [x] Sesudah timeout formulir pada sampel awal 13.45 WIB, cache metadata Register diperluas pada 13.49 WIB. Sepuluh GET sampel 13.54–13.56 WIB tidak mengalami timeout/5xx: Home HTTP 200; formulir HTTP 200 atau pengalihan ke halaman tunggu. Pengajuan Umum nyata telah mencapai 110 pada 13.42 WIB; pengujian production tidak mengirim peserta sintetis.
 - [x] Pemeriksaan penutup 14.12–14.13 WIB: seluruh endpoint sampel HTTP 200 sekitar 0,22–0,29 detik, health sehat, pengajuan Umum 250 pending. Cocokkan hash source/manifest semua peran. Backup terbaru 14.15 WIB di VPS dan laptop, checksum/arsip valid; tidak ada restore/reset/restart VPS.
-- [ ] Belum ada uji 4.000 pengguna serentak production, restore backup terisolasi, ataupun aktivasi layanan edge berbayar. Halaman tunggu lokal bukan FIFO/perlindungan DDoS. Source perlu dipush sebelum redeploy berikutnya; jangan menimpa hotfix dengan image lama. Backup awal 13.13 WIB dipertahankan; snapshot tambahan 14.15 WIB sudah menyertakan pengajuan yang masuk setelahnya.
+- [ ] Uji 4.000 pengiriman serentak dan aktivasi layanan edge berbayar belum dilakukan; restore database terisolasi sudah diuji pada pemeriksaan sore di atas. Halaman tunggu lokal bukan FIFO/perlindungan DDoS. Source perlu dipush sebelum redeploy berikutnya; jangan menimpa hotfix dengan image lama. Backup awal 13.13 WIB dipertahankan; snapshot tambahan 14.15 WIB sudah menyertakan pengajuan yang masuk setelahnya.
 
 ## Penggantian surat pemberitahuan perlindungan data pribadi — 13 November 2026
 

@@ -1,5 +1,15 @@
 # Deployment Docker/Coolify — Hostinger KVM 4
 
+## Hasil uji kesiapan dan limiter jaringan bersama — 14 November 2026 sore
+
+Perbaikan `confirmation` (600/IP/menit dan 20/sesi/menit) serta `regions` (1.200/IP/menit dan 60/sesi/menit) sudah diterapkan langsung dengan backup/hash source pada app, worker dan scheduler. Tidak ada migration/reset. Source dan cache route harus berasal dari rilis yang sama; OPcache production memerlukan reload FPM atau container baru setelah perubahan PHP.
+
+Uji sore menemukan satu worker Nginx lama masih melayani konfigurasi sebelum admission control. Sesudah setiap perubahan Nginx manual, jalankan `nginx -t`, reload graceful, lalu verifikasi cohort worker lama selesai dan HTTP benar-benar memakai konfigurasi baru. Jangan menganggap file config terbaru atau hasil `nginx -t` membuktikan semua worker telah berganti. Jangan menyalin PID lama dari laporan untuk dihentikan; identifikasi ulang container/proses yang benar. Hindari restart proxy bersama atau membunuh seluruh worker saat ada peserta aktif.
+
+Laporan [kesiapan war ulang](REWAR_READINESS_2026-11-14.md) memisahkan hasil origin, WAN, antrean dan backup. Origin lulus hingga 200 request/detik; arus 9.991 request formulir/30 detik dilayani melalui antrean. Itu bukan bukti 4.000 POST serentak. CPU steal sempat 71% dan satu probe timeout; konfirmasikan penyebab pada penyedia bila berulang, tanpa menyimpulkan throttling hanya dari metrik guest.
+
+Sebelum pembukaan 19.00 WIB, pengguna harus mengubah batch Umum dari closed menjadi Terjadwal dengan waktu baru, sementara Undangan dipertahankan. Hindari redeploy/uji beban/clear cache atau sesi dekat pembukaan. Jangan menimpa hotfix runtime dengan Git/image lama; push dan build seluruh rilis terbaru dahulu, dengan volume dan kunci yang sama.
+
 ## Mitigasi war aktif — 14 November 2026
 
 Paket ini mengubah middleware/cache publik, Nginx, halaman tunggu dan kontrol video. Tidak membutuhkan migration atau reset. Perubahan sudah diterapkan langsung pada container production atas permintaan pengguna, tanpa recreate container/database. Jangan redeploy image lama yang menimpa hotfix; push source terbaru dan bangun **app/web/worker/scheduler dari rilis yang sama** sebelum redeploy berikutnya. Pertahankan resource, volume PostgreSQL/Redis/private-data, APP_KEY dan NIK_HMAC_KEY.

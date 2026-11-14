@@ -20,12 +20,12 @@ Route::post('/cek-tiket', [SubmissionController::class, 'lookup'])->middleware('
 Route::get('/pendaftaran/{id}', [SubmissionController::class, 'receipt'])->whereUuid('id');
 Route::get('/daftar', [RegistrationController::class, 'form']);
 Route::get('/instansi', [InstitutionController::class, 'options'])->middleware('throttle:120,1');
-Route::get('/wilayah/{level}/{parent?}', [RegionController::class, 'index'])->middleware('throttle:120,1');
+Route::get('/wilayah/{level}/{parent?}', [RegionController::class, 'index'])->middleware('throttle:regions');
 Route::get('/undangan/{token}', [InvitationController::class, 'enter'])->where('token', '[a-f0-9]{64}')->middleware('throttle:reservation');
 Route::get('/daftar-undangan', [RegistrationController::class, 'form'])->name('registration.invitation');
 Route::post('/reservasi-undangan', [RegistrationController::class, 'reserve'])->name('registration.invitation.reserve')->middleware('throttle:reservation');
 Route::post('/reservasi', [RegistrationController::class, 'reserve'])->middleware('throttle:reservation');
-Route::post('/reservasi/{id}/konfirmasi', [RegistrationController::class, 'confirm'])->middleware('throttle:60,1');
+Route::post('/reservasi/{id}/konfirmasi', [RegistrationController::class, 'confirm'])->middleware('throttle:confirmation');
 Route::delete('/reservasi/{id}', [RegistrationController::class, 'cancel'])->middleware('throttle:60,1');
 Route::get('/tiket/{access}', [TicketController::class, 'show'])->middleware('throttle:120,1');
 Route::get('/tiket/{access}/qr', [TicketController::class, 'qr'])->middleware('throttle:120,1');

@@ -1,5 +1,11 @@
 # Spesifikasi HAKORDIA BEDAS RUN 2026
 
+## Revisi operasional 14 November 2026 — Kesiapan war ulang
+
+Pembukaan ulang ditargetkan pengguna pukul 19.00 WIB. Jalur Umum tetap ditutup sampai pengguna menyimpan jadwal baru; dua pengajuan yang dipertahankan tetap mengikat NIK/kuota, dan jalur Undangan terus berjalan. Gerbang formulir baru Nginx 8 request/detik dan ruang tunggu tidak mengubah transaksi PostgreSQL atau memberikan jaminan slot/FIFO.
+
+Untuk jaringan bersama, konfirmasi memakai batas 600/IP/menit dan 20/sesi/menit; daftar wilayah 1.200/IP/menit dan 60/sesi/menit. Cache wilayah publik dapat dipersiapkan memakai service/cache yang ada, tanpa mengubah data peserta. Uji kesiapan dan batas kapasitas tercatat di [laporan 14 November](REWAR_READINESS_2026-11-14.md); kelulusan origin/antrean tidak berarti 4.000 POST serentak atau infrastruktur tanpa risiko sudah terbukti.
+
 ## Revisi 13 November 2026 — Loading awal dan skeleton landing
 
 Loader awal menunggu tampilan awal siap (logo hero/navbar, poster hero dan font) tanpa menunggu seluruh gambar di halaman atau video selesai diunduh. Countdown/tautan tetap berasal dari render halaman, dan fallback 4,5 detik menjaga halaman bisa dibuka saat aset lambat/gagal. Video menyusul dengan poster sebagai fallback; gambar lain tetap lazy. Gambar landing/navbar yang belum termuat memakai skeleton gradasi hijau-krem sesuai dimensi layout, dilepas saat load/error; alt tetap menjadi fallback jika gagal. Animasi skeleton hanya aktif pada section terlihat/navbar dan statis untuk reduced motion. Pergantian kategori jersey/rute memakai siklus skeleton gambar baru. Tidak memaksa unduhan semua aset pada kunjungan awal.
@@ -328,7 +334,7 @@ Status race pack memperhitungkan revoked_at: pengambilan dikoreksi kembali Belum
 - Beranda boleh Blade/server-rendered dan di-cache, dengan halaman aplikasi interaktif melalui Inertia. Jangan menjadikan semua kunjungan beranda sebagai query kuota berat.
 - Hindari build/redeploy berat saat batch dibuka. Jika memungkinkan build image melalui CI dan deploy image ke Coolify.
 - Satu VPS tetap merupakan satu titik kegagalan. Tidak ada jaminan ribuan pengguna bersamaan sebelum load test.
-- Belum ada domain, akses VPS, repository remote, atau credential production yang diberikan.
+- Domain production saat ini: https://hakordiabedasrun.bandungkab.go.id. Akses VPS hanya berdasarkan otorisasi pengguna; kredensial tetap di environment/cadangan privat, di luar Git.
 
 ## 12. Default implementasi dan keputusan yang belum final
 
