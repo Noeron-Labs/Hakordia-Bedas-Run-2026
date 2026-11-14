@@ -2,6 +2,13 @@
 
 ## Belum dirilis
 
+### Mitigasi lonjakan trafik — 14 November 2026
+
+- Cache beranda publik HTML/JSON dan polling status Home/Umum, terpisah dari sesi, data isian, Undangan, admin dan tiket. Pemeriksaan transaksi kuota/NIK/BIB tetap memakai PostgreSQL.
+- Batasi akses baru formulir Umum melalui Nginx dengan halaman tunggu statis, retry acak dan prioritas cookie bagi reservasi aktif. Pengiriman formulir, upload serta konfirmasi tidak masuk pembatasan GET ini.
+- Sebar polling dengan jitter/backoff, hentikan polling selama formulir reservasi diisi, dan sediakan HERO_VIDEO_ENABLED (default Compose false) untuk memakai poster saat lonjakan.
+- Kanonisasi parameter promosi pada beranda/formulir sebelum PHP; tambahkan tes cache/limiter Nginx terisolasi pada CI. Tidak membawa migration/reset, perubahan volume atau kunci enkripsi.
+
 ### Pembaruan 13 November 2026
 
 - Ganti PDF pemberitahuan perlindungan data pribadi dengan surat terbaru panitia bertanggal 12 November 2026 pada URL unduhan yang sama.

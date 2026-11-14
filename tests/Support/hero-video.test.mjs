@@ -14,7 +14,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.Scri
     .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(name === 'react' ? hooksUrl : pathToFileURL(require.resolve(name)).href)}`);
 const { default: HeroVideo } = await import(dataUrl(compiled));
 
-function setup({ reduced = false, blocked = false, ready = true, hidden = false, observer = true, idle = true } = {}) {
+function setup({ reduced = false, blocked = false, ready = true, hidden = false, observer = true, idle = true, enabled = true } = {}) {
     const mediaEvents = new Map(), windowEvents = new Map(), documentEvents = new Map(), videoEvents = new Map(), tasks = new Map();
     let id = 0, intersection;
     const fixture = { plays: 0, pauses: 0, loads: 0, src: '' };
@@ -39,7 +39,7 @@ function setup({ reduced = false, blocked = false, ready = true, hidden = false,
         window.IntersectionObserver = IntersectionObserver;
     }
     hooks.setup(fixture);
-    const video = HeroVideo();
+    const video = HeroVideo({ enabled });
     const stop = fixture.effect();
     return { fixture, video, tasks, media, mediaEvents, windowEvents, documentEvents, videoEvents, stop,
         see(value) { intersection.callback([{ isIntersecting: value }]); },
@@ -48,6 +48,17 @@ function setup({ reduced = false, blocked = false, ready = true, hidden = false,
         get intersection() { return intersection; },
     };
 }
+
+test('mode lonjakan trafik mempertahankan poster tanpa mengunduh video atau memasang listener', () => {
+    const t = setup({ enabled: false });
+    t.flush();
+    assert.equal(t.fixture.loads, 0);
+    assert.equal(t.fixture.plays, 0);
+    assert.equal(t.video.props.poster, '/assets/hero-poster.webp');
+    assert.equal(t.tasks.size, 0);
+    assert.equal(t.stop, undefined);
+    for (const events of [t.windowEvents, t.documentEvents, t.mediaEvents, t.videoEvents]) assert.equal(events.size, 0);
+});
 
 test('poster dan konten awal didahulukan; video hanya mulai saat hero terlihat dan waktu idle tersedia', () => {
     const t = setup({ ready: false });

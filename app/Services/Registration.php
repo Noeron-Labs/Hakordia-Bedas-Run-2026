@@ -17,6 +17,7 @@ use App\Models\Submission;
 use App\Models\Ticket;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -85,6 +86,16 @@ class Registration
     }
 
     public function options(?Invitation $invitation = null): array
+    {
+        if ($invitation === null && app()->environment('production')) {
+            // Hanya tampilan publik; klaim kuota/BIB tetap membaca database di dalam transaksi.
+            return Cache::remember('registration:public-options:v1', 2, fn () => $this->freshOptions());
+        }
+
+        return $this->freshOptions($invitation);
+    }
+
+    private function freshOptions(?Invitation $invitation = null): array
     {
         $now = self::time();
         $batches = Batch::all()->keyBy('id');

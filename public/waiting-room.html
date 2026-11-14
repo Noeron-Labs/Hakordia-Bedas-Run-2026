@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Ruang Tunggu — HAKORDIA BEDAS RUN 2026</title>
+    <style>
+        *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#f5f5e9;color:#153e29;font:16px/1.6 system-ui,sans-serif}main{width:min(100%,480px);padding:36px 28px;background:#fffef6;border:1px solid #d3ddc8;border-top:6px solid #ffd000;border-radius:16px}img{display:block;width:220px;max-width:100%;height:auto;margin:0 auto 32px}.label{font-size:12px;letter-spacing:.15em;font-weight:800;color:#19703b}h1{font-size:clamp(30px,8vw,42px);line-height:1.1;margin:12px 0 20px}p{color:#526252}.status{padding:16px;background:#edf3e3;border-left:4px solid #19703b;border-radius:4px}a{color:#176c36}button{display:block;width:100%;margin:24px 0 12px;padding:15px;border:0;border-radius:8px;background:#196d37;color:white;font:700 16px system-ui;cursor:pointer}button:disabled{opacity:.65;cursor:wait}button:focus-visible,a:focus-visible{outline:2px solid #196d37;outline-offset:4px}small{display:block;color:#526252}
+    </style>
+</head>
+<body>
+<main>
+    <img src="/assets/logo.webp" width="720" height="200" alt="HAKORDIA BEDAS RUN 2026">
+    <span class="label">RUANG TUNGGU PENDAFTARAN</span>
+    <h1>Ramai semangat.<br>Masuk bergantian.</h1>
+    <p>Akses formulir sedang padat. Halaman ini akan mencoba membuka formulir secara otomatis.</p>
+    <p class="status" role="status">Mencoba lagi dalam <strong id="seconds">12</strong> detik.</p>
+    <small>Berada di halaman ini belum memesan slot atau menjamin kuota. Jika sudah memiliki reservasi, batas waktunya tetap berjalan.</small>
+    <button id="retry" type="button" disabled>Buka formulir pendaftaran</button>
+    <a href="/">Kembali ke beranda</a>
+    <noscript><p><a href="/daftar">JavaScript tidak aktif. Coba buka formulir di sini.</a></p></noscript>
+</main>
+<script>
+    const seconds = document.getElementById('seconds');
+    const retry = document.getElementById('retry');
+    const deadline = Date.now() + (8 + Math.floor(Math.random() * 9)) * 1000;
+    let leaving = false;
+    const enter = () => { if (!leaving) { leaving = true; location.replace('/daftar'); } };
+    const update = () => {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        seconds.textContent = String(remaining);
+        retry.disabled = remaining > 0;
+        if (!remaining && !document.hidden) enter();
+    };
+    retry.addEventListener('click', enter);
+    document.addEventListener('visibilitychange', update);
+    setInterval(update, 1000);
+    update();
+</script>
+</body>
+</html>

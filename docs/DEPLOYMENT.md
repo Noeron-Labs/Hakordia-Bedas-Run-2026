@@ -1,5 +1,16 @@
 # Deployment Docker/Coolify — Hostinger KVM 4
 
+## Mitigasi war aktif — 14 November 2026
+
+Paket ini mengubah middleware/cache publik, Nginx, halaman tunggu dan kontrol video. Tidak membutuhkan migration atau reset. Perubahan sudah diterapkan langsung pada container production atas permintaan pengguna, tanpa recreate container/database. Jangan redeploy image lama yang menimpa hotfix; push source terbaru dan bangun **app/web/worker/scheduler dari rilis yang sama** sebelum redeploy berikutnya. Pertahankan resource, volume PostgreSQL/Redis/private-data, APP_KEY dan NIK_HMAC_KEY.
+
+- Compose production kini menyediakan `HERO_VIDEO_ENABLED=false` secara default. Poster tetap tampil tanpa unduhan video; set true hanya setelah kapasitasnya dinilai memadai. Development tetap dapat memakai true.
+- Cache Nginx hanya menerima respons publik bertanda middleware, dengan host/format/versi/partial props pada key. Formulir lengkap, admin, tiket, Undangan dan respons cookie tetap tidak dicache. Root/formulir dengan parameter promosi dialihkan ke URL kanonis karena controller tidak memakai parameter tersebut.
+- GET awal formulir Umum dibatasi 8 request/detik, burst 8. Kelebihan diarahkan ke `/waiting-room.html`, yang mencoba kembali acak 8–16 detik saat tab terlihat. Ini bukan antrean FIFO/bernomor dan tidak menjamin slot. Cookie prioritas hanya petunjuk trafik; tidak memberikan otorisasi atau menggantikan pemeriksaan hold di database. Pembatasan ini bukan perlindungan bot/DDoS di edge.
+- Pengiriman, upload, konfirmasi, polling status publik dan pemilik cookie reservasi tidak ikut limiter GET tersebut. Masa berlaku reservasi lama tetap; tidak diperpanjang diam-diam. Cache beberapa tingkat dapat menampilkan status beberapa detik tertinggal; semua klaim tetap diperiksa ulang secara atomik.
+- Cache konfigurasi/route yang dipakai runtime saat insiden perlu dibuat kembali setelah recreate app, worker dan scheduler dengan `php artisan config:cache` serta `php artisan route:cache`. Tidak perlu mengosongkan cache/sesi saat war untuk menerapkan paket ini.
+- Sebelum deployment berikutnya, jalankan `python3 tests/Support/nginx-protection.py` dengan Docker. Tes memakai FastCGI sintetis/port lokal acak, tanpa database production; CI juga menjalankannya. Rincian insiden, backup dan batas pemeriksaan: [INCIDENT_2026-11-14.md](INCIDENT_2026-11-14.md).
+
 ## Paket dan batas saat ini
 
 Perbaikan pagination 12 November 2026: pada production dengan APP_URL HTTPS, resolver path paginator memakai pembentuk URL Laravel yang sudah dipaksa HTTPS. Ini mencegah tautan Berikutnya/Sebelumnya berbentuk HTTP ketika TLS berakhir di proxy. Redeploy image aplikasi yang memuat perubahan AppServiceProvider; tidak ada migration/reset database atau perubahan trusted proxy yang diperlukan untuk perbaikan ini. Setelah redeploy, muat ulang halaman peserta/validasi dan periksa perpindahan halaman beserta filter.

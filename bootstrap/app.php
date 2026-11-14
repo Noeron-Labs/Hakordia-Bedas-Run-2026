@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Middleware\InertiaMiddleware;
 use App\Http\Middleware\PrivateResponse;
+use App\Http\Middleware\PublicStatus;
 use App\Http\Middleware\StaffAccess;
 use App\Models\Reservation;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(PublicStatus::class);
         $middleware->web(append: [InertiaMiddleware::class, PrivateResponse::class]);
         $middleware->alias(['staff' => StaffAccess::class]);
         if ($proxies = env('TRUSTED_PROXIES')) {

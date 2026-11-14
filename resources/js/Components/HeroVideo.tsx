@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 
-export default function HeroVideo() {
+export default function HeroVideo({ enabled = true }: { enabled?: boolean } = {}) {
     const video = useRef<HTMLVideoElement>(null);
     useEffect(() => {
         const element = video.current;
-        if (!element) return;
+        if (!element || !enabled) return;
         const media = window.matchMedia('(prefers-reduced-motion: reduce)');
         let visible = !('IntersectionObserver' in window);
         let disposed = false;
@@ -59,7 +59,7 @@ export default function HeroVideo() {
             element.removeEventListener('error', error);
             element.pause();
         };
-    }, []);
+    }, [enabled]);
 
     return <video
         ref={video}

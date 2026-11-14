@@ -16,6 +16,7 @@ use App\Services\ParticipantName;
 use App\Services\Regions;
 use App\Services\Registration;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,7 +27,7 @@ class RegistrationController extends Controller
     {
         $settings = EventSetting::findOrFail(1);
 
-        return Inertia::render('Home', ['settings' => [...$settings->only('announcement', 'race_pack_info', 'race_pack_invitation_info', 'faqs'), 'contacts' => $settings->committeeContacts()], 'options' => $service->options(), 'server_time' => Registration::time()->toIso8601String()]);
+        return Inertia::render('Home', ['settings' => [...$settings->only('announcement', 'race_pack_info', 'race_pack_invitation_info', 'faqs'), 'contacts' => $settings->committeeContacts(), 'hero_video_enabled' => (bool) config('event.hero_video_enabled')], 'options' => $service->options(), 'server_time' => Registration::time()->toIso8601String()]);
     }
 
     private function owner(Request $r): string
@@ -69,6 +70,10 @@ class RegistrationController extends Controller
             ->join('batches', 'batches.id', '=', 'allocations.batch_id')->join('participant_types', 'participant_types.id', '=', 'allocations.participant_type_id')
             ->where('allocations.id', $hold->allocation_id)->first(['allocations.id', 'activities.name as activity', 'batches.name as batch', 'participant_types.name as participant_type']) : null;
 
+        if ($hold && ! $hold->invitation_id) {
+            $this->prioritizeHold($hold);
+        }
+
         return Inertia::render('Register', [
             'submission_url' => $submitted ? '/pendaftaran/'.$submitted->id : null,
             'completed_ticket_url' => $completed ? '/tiket/'.$completed->access_token : null,
@@ -88,6 +93,12 @@ class RegistrationController extends Controller
     private function holdData(Reservation $hold): array
     {
         return [...$hold->only('id', 'allocation_id', 'institution_id', 'expires_at', 'duration_minutes', 'institution_name'), 'nik' => Identity::findOrFail($hold->identity_id)->nik, 'whatsapp' => $hold->whatsapp];
+    }
+
+    private function prioritizeHold(Reservation $hold): void
+    {
+        // Petunjuk prioritas trafik saja; kepemilikan, expiry dan kuota tetap diperiksa database.
+        Cookie::queue(cookie('hakordia_active_form', '1', 0, '/', null, app()->environment('production'), true, false, 'lax')->withExpires($hold->expires_at));
     }
 
     public function reserve(Request $r, Registration $service)
@@ -125,6 +136,7 @@ class RegistrationController extends Controller
         }
         $hold = $service->reserve($data, $this->owner($r), $grant);
         $r->session()->put('reservation_id', $hold->id);
+        $this->prioritizeHold($hold);
 
         return redirect($hold->invitation_id ? '/daftar-undangan' : '/daftar');
     }

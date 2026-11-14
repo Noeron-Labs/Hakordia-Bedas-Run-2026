@@ -1,5 +1,17 @@
 # Rencana implementasi dan validasi
 
+## Insiden war tiket dan backup — 14 November 2026
+
+- [x] Terapkan mitigasi cache opsi/polling publik tanpa mengubah transaksi kuota/BIB; 52 tes PostgreSQL lokal terkait lulus, 700 assertion. Catatan perubahan langsung dan keterbatasan ada di docs/INCIDENT_2026-11-14.md.
+- [x] Atas permintaan pengguna, backup database, unggahan privat, Redis dan konfigurasi pemulihan pada 13.13.26–13.13.35 WIB tanpa menghentikan layanan. Arsip disimpan privat di VPS dan laptop di luar Git; decoding archive, pemeriksaan RDB serta checksum seluruh file/transfer lulus.
+- [x] Terapkan cache HTML/JSON beranda dan metadata publik polling formulir Umum, tanpa sesi/cookie/data privat; uji bahwa formulir lengkap/Undangan tetap privat dan hold lama tetap dapat diakses. Tambahkan gerbang Nginx GET baru 8 request/detik, halaman tunggu statis retry acak, serta cookie prioritas reservasi yang tidak menggantikan otorisasi.
+- [x] Sebar polling 30–35 detik, retry pembukaan 3–8 detik dan backoff kegagalan 45–50 detik; hentikan polling selama hold diisi. Nonaktifkan unduhan video melalui HERO_VIDEO_ENABLED=false, pertahankan poster/aset asli dan dukungan pengaktifan kembali. Kanonisasi query promosi sebelum PHP.
+- [x] Terapkan langsung pada app/web/worker/scheduler tanpa reset/migration/recreate. Konfigurasi Nginx diuji, FPM direload graceful; APP_KEY/NIK_HMAC_KEY dicocokkan dengan backup dan tetap sama. Maintenance dibuka sesuai instruksi; log diagnostik Nginx kembali nonaktif.
+- [x] Verifikasi akhir: 265 tes backend PostgreSQL terisolasi (5.618 assertion), 175 tes frontend, TypeScript, build produksi dan Pint lulus. Tes Nginx sintetis membuktikan isolasi HTML/JSON/status, pengecualian cookie/private form, throttling/Inertia redirect dan prioritas hold; ditambahkan pada CI. Chrome desktop/mobile production memeriksa Home/formulir/halaman tunggu, tanpa error JS/overflow/permintaan video.
+- [x] Sesudah timeout formulir pada sampel awal 13.45 WIB, cache metadata Register diperluas pada 13.49 WIB. Sepuluh GET sampel 13.54–13.56 WIB tidak mengalami timeout/5xx: Home HTTP 200; formulir HTTP 200 atau pengalihan ke halaman tunggu. Pengajuan Umum nyata telah mencapai 110 pada 13.42 WIB; pengujian production tidak mengirim peserta sintetis.
+- [x] Pemeriksaan penutup 14.12–14.13 WIB: seluruh endpoint sampel HTTP 200 sekitar 0,22–0,29 detik, health sehat, pengajuan Umum 250 pending. Cocokkan hash source/manifest semua peran. Backup terbaru 14.15 WIB di VPS dan laptop, checksum/arsip valid; tidak ada restore/reset/restart VPS.
+- [ ] Belum ada uji 4.000 pengguna serentak production, restore backup terisolasi, ataupun aktivasi layanan edge berbayar. Halaman tunggu lokal bukan FIFO/perlindungan DDoS. Source perlu dipush sebelum redeploy berikutnya; jangan menimpa hotfix dengan image lama. Backup awal 13.13 WIB dipertahankan; snapshot tambahan 14.15 WIB sudah menyertakan pengajuan yang masuk setelahnya.
+
 ## Penggantian surat pemberitahuan perlindungan data pribadi — 13 November 2026
 
 - [x] Inspeksi teks dan render visual PDF panitia satu halaman. Cadangkan salinan lama di tmp lalu ganti salinan publik surat-pemberitahuan-perlindungan-data-pribadi.pdf dengan PDF pengganti, identik byte demi byte (63.161 byte). Sumber asli dan tautan halaman Unduh Dokumen dipertahankan; tidak mengubah isi surat, data peserta atau logika aplikasi.

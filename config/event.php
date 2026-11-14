@@ -2,6 +2,7 @@
 
 return [
     'date' => '2026-12-12',
+    'hero_video_enabled' => env('HERO_VIDEO_ENABLED', true),
     'nik_hmac_key' => env('NIK_HMAC_KEY'),
     'turnstile_site_key' => env('TURNSTILE_SITE_KEY'),
     'turnstile_secret_key' => env('TURNSTILE_SECRET_KEY'),

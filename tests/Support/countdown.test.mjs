@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { registrationStatus } from '../../resources/js/lib/registration.ts';
+import { registrationStatus, registrationRefreshDelay } from '../../resources/js/lib/registration.ts';
 
 const now = Date.parse('2026-12-01T01:00:00Z');
 const option = (overrides = {}) => ({ id: 1, batch: 'Batch Uji', activity: 'Fun Run 5K', participant_type: 'Umum',
     state: 'scheduled', opens_at: '2026-12-01T02:00:00Z', closes_at: '2026-12-01T05:00:00Z', issued: 0, held: 0, available: 10, ...overrides });
+
+test('polling tersebar, memakai backoff saat gagal, dan batas jadwal tetap diperiksa', () => {
+    assert.equal(registrationRefreshDelay(false, false, null, now, 0), 30000);
+    assert.equal(registrationRefreshDelay(false, false, null, now, 0.999), 34995);
+    assert.equal(registrationRefreshDelay(false, true, null, now, 0), 3000);
+    assert.equal(registrationRefreshDelay(true, true, null, now, 0), 45000);
+    assert.equal(registrationRefreshDelay(false, false, now + 500, now, 0.5), 3500);
+});
 
 test('jadwal kosong tidak menyediakan tombol daftar', () => {
     const status = registrationStatus([], now);

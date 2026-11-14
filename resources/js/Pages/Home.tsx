@@ -27,6 +27,7 @@ import { watchStory } from "../lib/storyMotion";
 import { prepareLanding } from "../lib/landingLoad";
 
 type Settings = {
+    hero_video_enabled?: boolean;
     announcement?: string;
     contacts?: { name: string; whatsapp: string | null }[];
     race_pack_info?: string;
@@ -89,7 +90,7 @@ export default function Home({
                     data-parallax
                     aria-labelledby="event-title"
                 >
-                    <HeroVideo />
+                    <HeroVideo enabled={settings.hero_video_enabled ?? true} />
                     <div className="story-intro-layout">
                         <div className="story-intro-copy">
                             <div className="story-hero-caption">
