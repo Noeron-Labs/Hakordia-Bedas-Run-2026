@@ -25,7 +25,8 @@ class ParticipantDetailPageTest extends TestCase
         $admin = $this->admin();
         app(Operations::class)->collect($ticket->qr_token, $admin->id, ['collection_method' => 'self', 'representative_note' => 'Catatan peserta sendiri']);
         $this->actingAs($admin)->get('/admin/peserta')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertInertia(fn (Assert $p) => $p->component('Participants')->has('tickets.data.0', 11)->where('tickets.data.0.ticket_state', 'valid')
+            ->assertInertia(fn (Assert $p) => $p->component('Participants')->has('tickets.data.0', 12)->where('tickets.data.0.ticket_state', 'valid')
+                ->where('tickets.data.0.can_collect_race_pack', false)
                 ->where('tickets.data.0.nik', $this->input($i, $a)['nik'])->where('tickets.data.0.bib', 'M5 520001')->where('tickets.data.0.validation_status', 'Valid')
                 ->where('tickets.from', 1)->where('tickets.current_page', 1)->missing('columns')->missing('tickets.data.0.whatsapp')
                 ->missing('tickets.data.0.medical_history')->missing('tickets.data.0.pickup_note')->missing('tickets.data.0.qr_token'));
