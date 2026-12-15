@@ -1,27 +1,33 @@
-# Mulai pembangunan di Codex VS Code
+# Dokumentasi HAKORDIA BEDAS RUN 2026
 
-Folder proyek: `/Users/Rifqi/Downloads/Project/hakordia-bedas`.
+[Kembali ke README](../README.md)
 
-Paket ini berisi keputusan perencanaan yang disetujui, instruksi pengembangan, dan urutan implementasi. Aplikasi lokal sudah tersedia; lihat catatan terbaru pada IMPLEMENTATION_PLAN untuk hasil pemeriksaan dan batas deployment.
+## Pilih panduan
 
-## File acuan
+| Jika Anda ingin… | Buka |
+| --- | --- |
+| Menjalankan aplikasi untuk pertama kali | [Mulai cepat](../README.md#mulai-cepat) |
+| Mengembangkan kode, menjalankan Vite, atau menguji perubahan | [Pengembangan dan pengujian](DEVELOPMENT.md) |
+| Mengatur acara, memproses peserta, atau menyiapkan petugas | [Operasional panitia](OPERATIONS.md) |
+| Memperbarui layanan produksi atau memulihkan backup | [Deployment Docker/Coolify](DEPLOYMENT.md) |
+| Meninjau atau mengirim perubahan ke GitHub | [Kontribusi](../CONTRIBUTING.md) |
+| Melaporkan masalah keamanan | [Pelaporan keamanan](../SECURITY.md) |
 
-- `AGENTS.md`: instruksi proyek untuk coding agent.
-- `docs/PROJECT_BRIEF.md`: kebutuhan lengkap dan batas keputusan yang masih terbuka.
-- `docs/IMPLEMENTATION_PLAN.md`: tahapan, acceptance criteria, dan skenario pengujian.
-- Folder aset asli tetap dipertahankan di root proyek lokal dan arsip panitia, tetapi dikecualikan dari Git. Clone baru berisi turunan publik yang dipakai aplikasi; minta arsip master kepada pengelola sebelum mengubah desain.
-- `CONTRIBUTING.md`, `CHANGELOG.md`, dan `SECURITY.md`: alur Git/rilis, catatan versi, serta pelaporan keamanan.
+## Referensi proyek
 
-## Prompt untuk memulai
+| Dokumen | Cakupan |
+| --- | --- |
+| [Spesifikasi produk](PROJECT_BRIEF.md) | Aturan pendaftaran, kuota, BIB, tiket, peran, dan keputusan panitia. |
+| [Rencana dan catatan implementasi](IMPLEMENTATION_PLAN.md) | Tahapan yang selesai, hasil pemeriksaan, dan batas verifikasi. |
+| [Catatan rilis](../CHANGELOG.md) | Perubahan, versi, dan dampak migrasi. |
+| [Aset dan identitas visual](ASSETS_AND_VERSIONS.md) | Turunan publik, sumber aset, dan arsip master panitia. |
+| [Instruksi proyek](../AGENTS.md) | Panduan pengembangan untuk agen yang bekerja di repositori. |
 
-Salin teks berikut ke Codex di VS Code dengan folder proyek ini terbuka:
+## Laporan operasional
 
-> Bangun website HAKORDIA BEDAS RUN 2026 di proyek ini. Baca AGENTS.md, docs/PROJECT_BRIEF.md, dan docs/IMPLEMENTATION_PLAN.md terlebih dahulu, lalu inspeksi visual key visual dan aset resmi pada root sebelum membuat desain. Gunakan monolith Laravel 13 + PHP 8.4, React/TypeScript melalui Inertia.js, Tailwind CSS, PostgreSQL, dan Redis. Tujuan deployment adalah VPS Hostinger KVM 4 melalui Docker/Coolify. Kerjakan implementasi sesuai tahap dalam rencana sampai semua fitur yang sudah disepakati berfungsi, dengan update kemajuan singkat dan pengujian aturan bisnis berisiko. Pertahankan seluruh aset dan dokumentasi yang ada. Jangan berhenti pada rencana, scaffold, atau landing page saja. Mulai dari fondasi dan beranda, lanjutkan database/admin, reservasi tiket, BIB, tiket QR/race pack, lalu photo booth. Untuk keputusan yang belum final, kerjakan bagian independen dan gunakan default reversibel yang tertulis; ajukan pertanyaan terbundel hanya bila diperlukan untuk mengaktifkan fitur terkait di production. Jangan mengarang credential, data peserta, jadwal batch, atau hasil load test. Catat kemajuan dan hasil verifikasi di docs/IMPLEMENTATION_PLAN.md agar pekerjaan dapat dilanjutkan pada sesi berikutnya.
+Laporan berikut mencatat kondisi dan metode pengujian pada tanggal masing-masing. Gunakan [panduan deployment](DEPLOYMENT.md) untuk prosedur saat ini.
 
-Jika ingin satu tahap per sesi, tambahkan: **“Untuk sesi ini kerjakan Tahap 1 saja sampai aplikasi bisa dijalankan dan berandanya dapat ditinjau.”**
-
-## Data operasional yang disiapkan kemudian
-
-Jadwal dan kuota batch, daftar instansi/prefix, pilihan ukuran jersey, kontak panitia, informasi pengambilan race pack, penerima/batas/masa berlaku tautan Undangan, pengiriman otomatis tiket (Cek Tiket dengan NIK sudah tersedia), domain, dan akses deployment.
-
-Tidak perlu mengulang keputusan stack atau merancang ulang fitur yang sudah disepakati. Seluruh persyaratan inti ada pada brief.
+- **Pengujian beban:** [ringkasan skenario](LOAD_TEST_REPORT.md), [pengujian produksi awal](LOAD_TEST_PRODUCTION_2026-11-07.md), dan [simulasi 13 November](WAR_TICKET_READINESS_2026-11-13.md).
+- **Antrean Umum:** [laporan awal](ADMISSION_LOAD_TEST_2026-11-15.md) dan pengujian [6.000 sesi](ADMISSION_6000_TEST_2026-11-15.md), [7.000 sesi](ADMISSION_7000_TEST_2026-11-16.md), serta [10.000 sesi](ADMISSION_10000_TEST_2026-11-15.md).
+- **Kesiapan produksi:** [14 November](REWAR_READINESS_2026-11-14.md), [17 November](WAR_READINESS_2026-11-17.md), [uji dari luar VPS](WAR_EXTERNAL_2026-11-17.md), [18 November](WAR_READINESS_2026-11-18.md), dan [19 November](WAR_READINESS_2026-11-19.md).
+- **Insiden dan pemulihan:** [insiden 14 November](INCIDENT_2026-11-14.md), [backup 15 November](BACKUP_BEFORE_RESET_2026-11-15.md), serta [bukti teknis Hostinger](HOSTINGER_EVIDENCE_2026-11-18.md).

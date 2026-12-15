@@ -1,6 +1,6 @@
 # Panduan kontribusi
 
-Gunakan bahasa Indonesia pada produk, dokumentasi, dan penjelasan perubahan. Baca [AGENTS.md](AGENTS.md), [brief](docs/PROJECT_BRIEF.md), dan [catatan implementasi](docs/IMPLEMENTATION_PLAN.md) sebelum mengubah aplikasi.
+Gunakan bahasa Indonesia pada produk, dokumentasi, dan penjelasan perubahan. Baca [AGENTS.md](AGENTS.md), [spesifikasi produk](docs/PROJECT_BRIEF.md), dan [catatan implementasi](docs/IMPLEMENTATION_PLAN.md) sebelum mengubah aplikasi.
 
 ## Alur Git
 
@@ -12,17 +12,7 @@ Gunakan bahasa Indonesia pada produk, dokumentasi, dan penjelasan perubahan. Bac
 
 ## Menjalankan pemeriksaan
 
-Ikuti [README](README.md#pengujian) untuk database `hakordia_test` dan Redis DB 15 yang terpisah dari data aplikasi. Tes menghapus dan membuat ulang tabel database uji.
-
-```sh
-npm ci
-npm run check
-npm test
-npm run build
-php artisan test --compact
-```
-
-Build diselesaikan sebelum tes HTTP; manifest Inertia tidak boleh berubah saat suite HTTP berjalan. Jangan jalankan tes database secara paralel pada database yang sama. GitHub Actions menjalankan pemeriksaan pada PHP 8.4, Node 22, PostgreSQL 17 dan Redis 7 dengan kunci sementara; workflow tidak melakukan deployment.
+Ikuti [panduan pengujian](docs/DEVELOPMENT.md#pengujian) untuk menyiapkan layanan uji terisolasi dan menjalankan pemeriksaan. Untuk perubahan dokumentasi saja, periksa pratinjau Markdown, tautan relatif, gambar, dan ketepatan instruksi yang berubah. Catat hasilnya di bagian **Pemeriksaan** pada pull request.
 
 ## Aset dan data privat
 
