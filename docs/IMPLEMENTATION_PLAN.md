@@ -1,10 +1,17 @@
 # Rencana implementasi dan validasi
 
+## Perapihan dokumentasi GitHub — 15 Desember 2026
+
+- [x] Jadikan README sebagai halaman depan proyek dengan logo resmi, ringkasan fitur, instalasi singkat, diagram arsitektur, dan navigasi dokumentasi.
+- [x] Pisahkan panduan pengembangan dan operasional panitia dari spesifikasi serta riwayat. Perbarui rujukan v0.3.0, pengujian, dan deployment di Coolify.
+- [x] Periksa 71 tautan relatif, aset, dan anchor. Render README serta panduan utama menggunakan GitHub Flavored Markdown. Pembaruan ini hanya mengubah dokumentasi.
+
 ## Sinkronisasi source production — 15 Desember 2026
 
 - [x] Arsipkan source, bundle, konfigurasi, PostgreSQL, Redis dan berkas privat production secara terenkripsi di VPS dan laptop. Checksum, dekripsi dan keterbacaan dump lulus; restore penuh belum selesai karena transfer SSH terputus.
 - [x] Nonaktifkan dan verifikasi Auto Deploy untuk HAKORDIA di Coolify sebelum sinkronisasi. Rekonsiliasi pairing HP–laptop, NIK pada detail Race Pack petugas, aksi pengambilan admin, dan konfigurasi Nginx efektif dengan perubahan lokal. Pertahankan konfigurasi serta container yang aktif di production.
 - [x] TypeScript, 186 tes frontend, build Vite, dan integrasi Nginx lulus. Dua tes Race Pack pada PostgreSQL terisolasi memeriksa pemisahan sesi, status pindai, hak akses admin dan konfirmasi ulang. Chrome desktop 1440 × 900 serta mobile 390 × 844 menguji pairing dengan dua sesi, kode QR sintetis, konfirmasi dan tautan kembali dengan filter. Kamera dan bunyi pada HP fisik belum diperiksa.
+- [x] Seluruh 316 tes backend pada PostgreSQL/Redis terisolasi lulus. Checkout lokal, GitHub, dan salinan source VPS disamakan; tag dan GitHub Release v0.3.0 diterbitkan tanpa deployment ke container aktif.
 
 ## Koreksi nama satu peserta — 17 November 15.22 WIB
 

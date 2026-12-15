@@ -1,10 +1,23 @@
 # Deployment Docker/Coolify — Hostinger KVM 4
 
+[Indeks dokumentasi](START_HERE.md) · [Pengembangan lokal](DEVELOPMENT.md) · [Operasional panitia](OPERATIONS.md)
+
+## Panduan cepat
+
+| Tujuan | Bagian yang perlu dibaca |
+| --- | --- |
+| Menyiapkan resource atau memperbarui konfigurasi | [Environment](#environment-rahasia) · [Langkah Coolify](#langkah-coolify) |
+| Menerapkan versi baru pada resource yang sama | [Catatan v0.3.0](#sinkronisasi-v030--15-desember-2026) · [Rollout dan rollback](#rollout-dan-rollback) |
+| Memulihkan data atau menguji backup | [Backup terenkripsi dan latihan restore](#backup-terenkripsi-dan-latihan-restore) |
+| Memeriksa domain, TLS, atau URL aset | [Domain resmi](#perpindahan-domain-resmi--9-november-2026) · [Mixed content](#mixed-content-setelah-tls-dihentikan-di-proxy) |
+
+GitHub Actions memeriksa kode. Deployment produksi dijalankan terpisah melalui Coolify dengan **Auto Deploy nonaktif**. Bagian bertanggal merekam kondisi ketika perubahan diterapkan; gunakan petunjuk umum dan catatan rilis terbaru untuk pembaruan berikutnya.
+
 ## Sinkronisasi v0.3.0 — 15 Desember 2026
 
 Resource `hakordia-bedas-run-2026` tetap memakai branch `main` di Coolify. **Auto Deploy** dinonaktifkan sebelum sinkronisasi Git; pemeriksaan GitHub Actions tetap berjalan terpisah. Publikasi `v0.3.0` tidak menjalankan deployment. Source Race Pack dan konfigurasi Nginx efektif di VPS sudah direkonsiliasi ke Git, termasuk respons 204 pada `/assets/hero-event.mp4`. `HERO_VIDEO_ENABLED=true` saja tidak membuka kembali video selama aturan Nginx ini aktif.
 
-Jika ada deployment manual berikutnya, gunakan commit rilis yang sama untuk app, web, worker, dan scheduler. Periksa `php artisan migrate:status` terlebih dahulu: migrasi `2026_11_19_000024_add_manual_slots_to_allocations` menambah `manual_slots` dengan default nol pada database yang belum memiliki migrasi tersebut. Pertahankan konfigurasi efektif, kunci yang sudah digunakan, volume persisten dan antrean Redis; riwayat di bawah menjelaskan penerapan hotfix sebelum source disatukan.
+Jika ada deployment manual berikutnya, gunakan commit rilis yang sama untuk app, web, worker, dan scheduler. Periksa `php artisan migrate:status` terlebih dahulu: migrasi `2026_11_19_000024_add_manual_slots_to_allocations` sudah tercatat di produksi dan menambah `manual_slots` dengan default nol pada database lain yang belum memilikinya. Pertahankan konfigurasi efektif, kunci yang sudah digunakan, volume persisten, dan antrean Redis.
 
 ## Pengisian otomatis hingga 40 formulir — 18 November 2026
 
@@ -18,7 +31,7 @@ Pengguna sudah memerintahkan pembukaan publik. `site:access disable` diterapkan 
 
 ## Akses sementara melalui tautan khusus — 17 November 2026
 
-Production dibatasi atas instruksi pengguna dan **harus tetap dibatasi sampai pengguna meminta dibuka**. Tidak ada waktu buka otomatis. Jangan menjalankan `site:access disable` sebagai langkah rutin deployment/war. Pengaturan hanya berkas `storage/app/private/site-access.json` (0600) dalam volume privat bersama yang sudah persisten. Jangan menghapus volume/berkas tersebut atau menyalinnya ke image/Git. `.dockerignore` dan `.gitignore` privat sudah mengecualikannya; tidak ada migration atau perubahan database.
+Pada penerapan awal, produksi dibatasi sampai ada instruksi untuk membuka kembali. Mode ini tidak memiliki jadwal buka otomatis; `site:access disable` dijalankan hanya untuk pembukaan yang disetujui. Pengaturan tersimpan di `storage/app/private/site-access.json` (0600) pada volume privat bersama. Pertahankan volume tersebut di luar image/Git. Perubahan status akses tidak membutuhkan migrasi database.
 
 Pada terminal container **app**:
 
@@ -112,7 +125,7 @@ Gunakan `compose.yaml`, `Dockerfile`, dan konfigurasi dalam `docker/`. Layanan: 
 
 Ekspor peserta memakai PhpSpreadsheet dan menghasilkan `.xlsx`. Dockerfile memasang `libzip` dan ekstensi PHP `zip`; bangun ulang image app/web setelah pembaruan ini, memakai `composer.lock` yang disertakan. Instalasi PHP di luar Docker perlu memenuhi `composer check-platform-reqs --no-dev` termasuk ZIP, DOM, SimpleXML, XMLReader, dan XMLWriter. Tidak ada migration database untuk perubahan format ekspor.
 
-Untuk `php artisan serve` pada host lokal, gunakan `docker compose -f compose.dev.yaml up -d --wait`, bukan stack production. Compose development memakai project `hakordia-bedas-dev` dan mempertahankan nama volume lokal lama `hakordia-bedas_postgres_dev`/`hakordia-bedas_redis_dev`, sehingga menjalankan stack production tidak mengganti layanan development. Kedua database terpisah; jangan memindahkan data dengan reset atau mengubah APP_KEY. Panduan restart lokal tersedia di README.
+Untuk `php artisan serve` pada host lokal, gunakan `docker compose -f compose.dev.yaml up -d --wait`. Compose development memakai project `hakordia-bedas-dev` dan mempertahankan nama volume lokal lama `hakordia-bedas_postgres_dev`/`hakordia-bedas_redis_dev`. Kedua database terpisah; jangan memindahkan data dengan reset atau mengubah APP_KEY. Lihat [panduan restart lokal](DEVELOPMENT.md#menjalankan-ulang-aplikasi).
 
 Domain production yang dipilih pengguna: `https://hakordiabedasrun.bandungkab.go.id`, dengan Coolify di `https://admin.noeronlabs.cloud` dan repository private Noeron-Labs/Hakordia-Bedas-Run-2026. Deployment dilakukan pengguna; agen hanya memeriksa konfigurasi dan HTTP publik. Browser/kamera membutuhkan HTTPS. Pengaturan awal FPM 12 worker dan memori PHP 256 MB perlu dituning berdasarkan VPS aktual dan hasil load test; jangan menganggap angka ini sebagai kapasitas terukur.
 
@@ -223,7 +236,7 @@ Isi melalui environment Coolify (bukan source Git):
 2. Tetapkan environment wajib, build image `app` dan `web` dari source yang sama. Untuk rilis berikutnya sebaiknya build di CI, push ke registry privat, lalu gunakan image yang sama pada ketiga layanan PHP agar VPS tidak melakukan build berat saat batch dibuka. Kredensial registry belum tersedia.
 3. Arahkan domain HTTPS Coolify hanya ke service `web:80`. Batasi akses langsung PHP/DB/Redis dan jangan menambahkan reverse proxy lain. Atur forwarded headers dan `TRUSTED_PROXIES` sesuai jaringan aktual.
 4. Setelah database sehat jalankan melalui terminal aplikasi: `php artisan migrate --force`. Migration menghasilkan konfigurasi kosong, tiga aktivitas, dan dua jenis peserta tetap (Umum/Undangan). Pada instalasi lama, migration konsolidasi memetakan alokasi berdasarkan jalurnya dan menjumlahkan kuota yang bertumpuk. Backup terenkripsi dan pemeriksaan konsistensi wajib dilakukan sebelum migration konsolidasi. Tidak memasukkan jadwal, kuota, instansi, peserta, atau password demo.
-5. Jalankan `php artisan create:admin` melalui terminal interaktif. Masukkan nama/email dan kata sandi rahasia. Buat akun petugas dari panel admin. Command lama `app:create-admin` tetap menjadi alias. `database:reset` menghapus semua tabel/data dan menjalankan ulang migration setelah konfirmasi; jangan gunakan untuk pembaruan rilis atau rollback. Lihat README untuk cara reset instalasi yang memang boleh dikosongkan.
+5. Pada instalasi baru, jalankan `php artisan create:admin` melalui terminal interaktif. Masukkan nama/email dan kata sandi rahasia, lalu buat akun petugas dari panel admin. Command lama `app:create-admin` tetap menjadi alias. Untuk pembaruan rilis, pertahankan akun dan data existing; `database:reset` menghapus seluruh tabel.
 6. Periksa `/up`, login, pengaturan, form pendaftaran, scanner, dan display. `/up` memeriksa bootstrap aplikasi; itu **bukan** pemeriksaan mendalam koneksi DB/Redis. Healthcheck PostgreSQL/Redis terpisah; pantau kegagalan aplikasi juga.
 7. Jalankan `php artisan config:cache`, `php artisan route:cache`, `php artisan view:cache` pada rilis yang sudah memperoleh environment benar jika dibutuhkan. Jangan membuat config cache berisi rahasia saat build CI. Image awal dapat berjalan tanpa cache konfigurasi; cache CLI pada satu container tidak otomatis dibagikan ke container lain.
 8. Worker menjalankan `queue:work`, scheduler `schedule:work`. Scheduler membersihkan hold setiap menit, tetapi request selalu memeriksa `expires_at` langsung walaupun scheduler terlambat. Redis tidak menentukan kuota.
