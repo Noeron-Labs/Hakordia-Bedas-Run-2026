@@ -25,15 +25,16 @@ class ParticipantDetailPageTest extends TestCase
         $admin = $this->admin();
         app(Operations::class)->collect($ticket->qr_token, $admin->id, ['collection_method' => 'self', 'representative_note' => 'Catatan peserta sendiri']);
         $this->actingAs($admin)->get('/admin/peserta')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertInertia(fn (Assert $p) => $p->component('Participants')->has('tickets.data.0', 11)->where('tickets.data.0.ticket_state', 'valid')
+            ->assertInertia(fn (Assert $p) => $p->component('Participants')->has('tickets.data.0', 12)->where('tickets.data.0.ticket_state', 'valid')
+                ->where('tickets.data.0.can_collect_race_pack', false)
                 ->where('tickets.data.0.nik', $this->input($i, $a)['nik'])->where('tickets.data.0.bib', 'M5 520001')->where('tickets.data.0.validation_status', 'Valid')
                 ->where('tickets.from', 1)->where('tickets.current_page', 1)->missing('columns')->missing('tickets.data.0.whatsapp')
                 ->missing('tickets.data.0.medical_history')->missing('tickets.data.0.pickup_note')->missing('tickets.data.0.qr_token'));
         $url = '/admin/detail-peserta/'.$submission->id.'?lane=public&page=2&no=31&return_to=https://example.test';
         $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertInertia(fn (Assert $p) => $p->component('ParticipantDetail')->has('participant', 29)->has('columns', 28)
+            ->assertInertia(fn (Assert $p) => $p->component('ParticipantDetail')->has('participant', 30)->has('columns', 29)
                 ->where('participant.no', '31')->where('participant.nik', $this->input($i, $a)['nik'])->where('participant.name', $ticket->name)
-                ->where('participant.birth_date', '2000-01-01')->where('participant.whatsapp', '081234567890')
+                ->where('participant.blood_type', 'Tidak tahu')->where('participant.birth_date', '2000-01-01')->where('participant.whatsapp', '081234567890')
                 ->where('participant.province', 'Jawa Barat')->where('participant.gender', 'Laki-laki')->where('participant.role', 'Peserta utama')
                 ->where('participant.pickup_status', 'Sudah diambil')->where('participant.pickup_method', 'Diambil sendiri')
                 ->where('participant.pickup_representative_name', null)->where('participant.pickup_representative_whatsapp', null)

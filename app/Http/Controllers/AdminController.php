@@ -176,7 +176,7 @@ class AdminController extends Controller
                 if ($batchLane !== null && $batchLane !== $type->code) {
                     Registration::fail('Jenis peserta harus sesuai jalur batch.');
                 }
-                if ($id && ($item->batch_id != $data['batch_id'] || $item->activity_id != $data['activity_id'] || $item->participant_type_id != $data['participant_type_id'] || $item->lane !== $data['lane']) && Reservation::where('allocation_id', $id)->exists()) {
+                if ($id && ($item->batch_id != $data['batch_id'] || $item->activity_id != $data['activity_id'] || $item->participant_type_id != $data['participant_type_id'] || $item->lane !== $data['lane']) && ($item->manual_slots > 0 || Reservation::where('allocation_id', $id)->exists())) {
                     Registration::fail('Identitas alokasi yang sudah dipakai tidak dapat diubah. Buat alokasi baru.');
                 }
                 if (! in_array((int) $data['activity_id'], [1, 2, 3])) {
@@ -191,8 +191,8 @@ class AdminController extends Controller
                 }
                 if ($id) {
                     $counts = app(Registration::class)->counts($item);
-                    if ($data['quota'] < $counts['issued'] + $counts['held'] + $counts['pending']) {
-                        Registration::fail('Kuota tidak boleh lebih kecil dari tiket terbit, reservasi aktif, dan pendaftaran menunggu validasi.');
+                    if ($data['quota'] < $item->manual_slots + $counts['issued'] + $counts['held'] + $counts['pending']) {
+                        Registration::fail('Kuota tidak boleh lebih kecil dari tiket terbit, reservasi aktif, pendaftaran menunggu validasi, dan slot pengisian manual.');
                     }
                 }
             }
@@ -231,7 +231,7 @@ class AdminController extends Controller
             $item = $class::findOrFail($id);
             $used = match ($resource) {
                 'institutions' => EventSetting::where('public_institution_id', $id)->exists() || Reservation::where('institution_id', $id)->exists() || Invitation::where('institution_id', $id)->exists(),
-                'allocations' => Reservation::where('allocation_id', $id)->exists(),
+                'allocations' => $item->manual_slots > 0 || Reservation::where('allocation_id', $id)->exists(),
                 'batches' => Allocation::where('batch_id', $id)->exists() || Invitation::where('batch_id', $id)->exists(),
             };
             if ($used) {
@@ -274,6 +274,7 @@ class AdminController extends Controller
             'tickets' => fn () => $report->query($filters)->paginate(30)->appends($filters)->through(fn ($record) => [
                 ...collect($report->row($record, true))->only(['id', 'nik', 'name', 'bib', 'lane', 'batch', 'activity', 'institution_name', 'validation_status', 'pickup_status'])->all(),
                 'ticket_state' => $record->ticket_code,
+                'can_collect_race_pack' => $record->ticket_code === 'valid' && $record->pickup_code === 'not_collected',
             ]),
             'status_options' => fn () => [
                 'validation' => collect(ParticipantReport::STATUSES['validation'])->except('legacy')->all(),

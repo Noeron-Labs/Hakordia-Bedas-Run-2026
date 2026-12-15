@@ -42,20 +42,28 @@ class RacePackReport
     {
         $now = Registration::time();
         $today = $now->setTimezone('Asia/Jakarta')->startOfDay();
-        $sizes = $this->query($filters)->select('t.jersey_size')
+        $rows = $this->query($filters)->select('a.lane', 't.jersey_size')
             ->selectRaw('COUNT(*) AS total, COUNT(p.id) AS collected, COUNT(CASE WHEN p.collected_at >= ? AND p.collected_at < ? THEN 1 END) AS today', [$today->utc()->toIso8601String(), $today->addDay()->utc()->toIso8601String()])
-            ->groupBy('t.jersey_size')->get()->keyBy('jersey_size');
-        $jerseys = collect(EventSetting::findOrFail(1)->jersey_sizes ?? [])->merge($sizes->keys())->unique()->values()->map(function ($size) use ($sizes) {
-            $row = $sizes->get($size);
-            $total = (int) ($row->total ?? 0);
-            $collected = (int) ($row->collected ?? 0);
+            ->groupBy('a.lane', 't.jersey_size')->get();
+        $sizes = collect(EventSetting::findOrFail(1)->jersey_sizes ?? [])->merge($rows->pluck('jersey_size'))->unique()->values();
+        $jerseys = fn ($records) => $sizes->map(function ($size) use ($records) {
+            $matching = $records->where('jersey_size', $size);
+            $total = (int) $matching->sum('total');
+            $collected = (int) $matching->sum('collected');
 
             return ['size' => $size, 'total' => $total, 'collected' => $collected, 'remaining' => $total - $collected];
         });
-        $total = (int) $sizes->sum('total');
-        $collected = (int) $sizes->sum('collected');
+        $groups = collect(['public' => 'Umum', 'internal' => 'Undangan'])
+            ->filter(fn ($label, $lane) => ! isset($filters['lane']) || $filters['lane'] === $lane)
+            ->map(function ($label, $lane) use ($rows, $jerseys) {
+                $records = $rows->where('lane', $lane);
 
-        return ['total' => $total, 'collected' => $collected, 'remaining' => $total - $collected, 'today' => (int) $sizes->sum('today'), 'jerseys' => $jerseys, 'updated_at' => $now->toIso8601String()];
+                return ['lane' => $lane, 'label' => $label, 'total' => (int) $records->sum('total'), 'jerseys' => $jerseys($records)];
+            })->values();
+        $total = (int) $rows->sum('total');
+        $collected = (int) $rows->sum('collected');
+
+        return ['total' => $total, 'collected' => $collected, 'remaining' => $total - $collected, 'today' => (int) $rows->sum('today'), 'jerseys' => $jerseys($rows), 'jersey_groups' => $groups, 'updated_at' => $now->toIso8601String()];
     }
 
     public function participants(array $filters, int $user): Builder

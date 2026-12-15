@@ -95,7 +95,9 @@ class ParticipantFilterTest extends TestCase
         $this->assertSame($response->json('props.tickets.data.0.name'), $sheet->getCell('C6')->getValue());
         $this->assertSame(6, $sheet->getHighestDataRow());
         $book->disconnectWorksheets();
-        $this->get('/admin/peserta?'.$query)->assertInertia(fn (Assert $p) => $p->where('tickets.total', 1)->has('tickets.data.0', 11)->missing('allocations')->missing('participant_types')->missing('jersey_sizes')->missing('institutions'));
+        $this->get('/admin/peserta?'.$query)->assertInertia(fn (Assert $p) => $p
+            ->where('tickets.total', 1)->has('tickets.data.0', 12)->where('tickets.data.0.can_collect_race_pack', true)
+            ->missing('allocations')->missing('participant_types')->missing('jersey_sizes')->missing('institutions'));
     }
 
     public function test_cancellation_filter_excludes_cancelled_tickets_from_both_table_and_excel(): void

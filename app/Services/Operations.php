@@ -7,9 +7,11 @@ use App\Models\Allocation;
 use App\Models\Audit;
 use App\Models\Booth;
 use App\Models\BoothEntry;
+use App\Models\Identity;
 use App\Models\Pickup;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -36,15 +38,25 @@ class Operations
     public function preview(Ticket $t): array
     {
         $pickup = Pickup::where('ticket_id', $t->id)->whereNull('revoked_at')->first();
+        try {
+            $nik = Identity::whereKey($t->identity_id)->value('nik');
+        } catch (DecryptException) {
+            // Data historis yang tidak terbaca tidak menghalangi pengambilan.
+            $nik = null;
+        }
 
-        return [...$this->poster($t), 'jersey_size' => $t->jersey_size, 'pickup' => $pickup ? ['collected_at' => $pickup->collected_at->toIso8601String(), 'staff' => User::find($pickup->user_id)?->name, ...$pickup->receiver($t->name, true)] : null];
+        return [...$this->poster($t), 'nik' => $nik, 'jersey_size' => $t->jersey_size, 'pickup' => $pickup ? ['collected_at' => $pickup->collected_at->toIso8601String(), 'staff' => User::find($pickup->user_id)?->name, ...$pickup->receiver($t->name, true)] : null];
     }
 
     public function collect(string $token, int $user, array $input = []): array
     {
-        return DB::transaction(function () use ($token, $user, $input) {
-            $t = $this->ticket($token);
-            $t = Ticket::lockForUpdate()->findOrFail($t->id);
+        return $this->collectTicket($this->ticket($token)->id, $user, $input);
+    }
+
+    public function collectTicket(string $ticket, int $user, array $input = []): array
+    {
+        return DB::transaction(function () use ($ticket, $user, $input) {
+            $t = Ticket::lockForUpdate()->findOrFail($ticket);
             abort_unless($t->status === 'valid', 422, 'Tiket tidak berlaku.');
             $pickup = Pickup::where('ticket_id', $t->id)->first();
             if (! $pickup || $pickup->revoked_at) {

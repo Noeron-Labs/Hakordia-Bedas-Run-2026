@@ -11,14 +11,17 @@ use App\Models\Invitation;
 use App\Models\Reservation;
 use App\Models\Submission;
 use App\Models\Ticket;
+use App\Services\Admission;
 use App\Services\FormProtection;
 use App\Services\ParticipantName;
 use App\Services\Regions;
 use App\Services\Registration;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Throwable;
 
 class RegistrationController extends Controller
 {
@@ -26,7 +29,7 @@ class RegistrationController extends Controller
     {
         $settings = EventSetting::findOrFail(1);
 
-        return Inertia::render('Home', ['settings' => [...$settings->only('announcement', 'race_pack_info', 'race_pack_invitation_info', 'faqs'), 'contacts' => $settings->committeeContacts()], 'options' => $service->options(), 'server_time' => Registration::time()->toIso8601String()]);
+        return Inertia::render('Home', ['settings' => [...$settings->only('announcement', 'race_pack_info', 'race_pack_invitation_info', 'faqs'), 'contacts' => $settings->committeeContacts(), 'hero_video_enabled' => (bool) config('event.hero_video_enabled')], 'options' => $service->options(), 'server_time' => Registration::time()->toIso8601String()]);
     }
 
     private function owner(Request $r): string
@@ -69,6 +72,10 @@ class RegistrationController extends Controller
             ->join('batches', 'batches.id', '=', 'allocations.batch_id')->join('participant_types', 'participant_types.id', '=', 'allocations.participant_type_id')
             ->where('allocations.id', $hold->allocation_id)->first(['allocations.id', 'activities.name as activity', 'batches.name as batch', 'participant_types.name as participant_type']) : null;
 
+        if ($hold && ! $hold->invitation_id) {
+            $this->prioritizeHold($hold);
+        }
+
         return Inertia::render('Register', [
             'submission_url' => $submitted ? '/pendaftaran/'.$submitted->id : null,
             'completed_ticket_url' => $completed ? '/tiket/'.$completed->access_token : null,
@@ -88,6 +95,21 @@ class RegistrationController extends Controller
     private function holdData(Reservation $hold): array
     {
         return [...$hold->only('id', 'allocation_id', 'institution_id', 'expires_at', 'duration_minutes', 'institution_name'), 'nik' => Identity::findOrFail($hold->identity_id)->nik, 'whatsapp' => $hold->whatsapp];
+    }
+
+    private function prioritizeHold(Reservation $hold): void
+    {
+        // Petunjuk prioritas trafik saja; kepemilikan, expiry dan kuota tetap diperiksa database.
+        Cookie::queue(cookie('hakordia_active_form', '1', 0, '/', null, app()->environment('production'), true, false, 'lax')->withExpires($hold->expires_at));
+        if (config('admission.enabled') && ($id = app(Admission::class)->visitor(request()->cookie(Admission::VISITOR)))) {
+            $expires = $hold->expires_at->getTimestamp() + 45;
+            Cookie::queue(cookie(Admission::HOLD, app(Admission::class)->holdPass($id, $expires), 0, '/', null, config('admission.secure_cookie'), true, false, 'lax')->withExpires($expires));
+            try {
+                app(Admission::class)->protect($id, $expires, $hold->id);
+            } catch (Throwable) {
+                logger()->warning('Antrean tidak dapat memperbarui izin; reservasi tetap tersimpan.');
+            }
+        }
     }
 
     public function reserve(Request $r, Registration $service)
@@ -125,13 +147,14 @@ class RegistrationController extends Controller
         }
         $hold = $service->reserve($data, $this->owner($r), $grant);
         $r->session()->put('reservation_id', $hold->id);
+        $this->prioritizeHold($hold);
 
         return redirect($hold->invitation_id ? '/daftar-undangan' : '/daftar');
     }
 
     public function confirm(Request $r, Registration $service, string $id)
     {
-        $service->owned($id, $this->owner($r));
+        $hold = $service->owned($id, $this->owner($r));
         if ($ticket = Ticket::where('reservation_id', $id)->first()) {
             return redirect('/tiket/'.$ticket->access_token);
         }
@@ -142,7 +165,28 @@ class RegistrationController extends Controller
         $data = [...$data, ...app(Regions::class)->address($data)];
         $submission = $service->submit($id, $this->owner($r), $data);
 
+        if (! $hold->invitation_id) {
+            $this->releaseAdmission($id);
+        }
+
         return redirect('/pendaftaran/'.$submission->id);
+    }
+
+    private function releaseAdmission(string $reservation): void
+    {
+        if (! config('admission.enabled')) {
+            return;
+        }
+        if ($id = app(Admission::class)->visitor(request()->cookie(Admission::VISITOR))) {
+            try {
+                if (app(Admission::class)->release($id, $reservation)) {
+                    Cookie::queue(Cookie::forget(Admission::HOLD));
+                    Cookie::queue(Cookie::forget(Admission::OUTSIDE));
+                }
+            } catch (Throwable) {
+                logger()->warning('Antrean belum dapat melepas izin; akan kedaluwarsa otomatis.');
+            }
+        }
     }
 
     private function companionRules(): array
@@ -165,6 +209,9 @@ class RegistrationController extends Controller
     {
         $hold = $service->owned($id, $this->owner($r));
         $service->cancel($id, $this->owner($r));
+        if (! $hold->invitation_id) {
+            $this->releaseAdmission($id);
+        }
 
         return redirect($hold->invitation_id ? '/daftar-undangan' : '/daftar')->with('message', 'Reservasi dibatalkan. Slot telah dilepas.');
     }

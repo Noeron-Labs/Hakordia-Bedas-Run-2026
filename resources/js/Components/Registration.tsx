@@ -10,21 +10,24 @@ import {
 } from "react";
 import {
     registrationStatus,
+    registrationRefreshDelay,
     type InvitationAccess,
     type Option,
 } from "../lib/registration";
 import { useServerNow, wib } from "../lib/time";
+import LandingAdmission from "./LandingAdmission";
 
 const RegistrationContext = createContext<ReturnType<
     typeof useRegistration
 > | null>(null);
 
 function useRegistration() {
-    const { options, server_time, invitation, registration_path } = usePage<{
+    const { options, server_time, invitation, registration_path, reservation } = usePage<{
         options?: Option[];
         server_time?: string;
         invitation?: InvitationAccess | null;
         registration_path?: string;
+        reservation?: { id: string } | null;
     }>().props;
     const now = useServerNow(server_time || "1970-01-01T00:00:00Z");
     const status = registrationStatus(options || [], now);
@@ -50,6 +53,7 @@ function useRegistration() {
     const refresh = () => {
         if (
             !options ||
+            reservation ||
             inFlight.current ||
             document.visibilityState === "hidden"
         )
@@ -81,18 +85,9 @@ function useRegistration() {
         });
     };
     useEffect(() => {
-        if (!options || !server_time) return;
-        // Detik berjalan lokal; server hanya diperiksa berkala dan saat batas jadwal tercapai.
-        const delay = failed
-            ? 30000
-            : status.needsRefresh
-              ? 1000
-              : Math.min(
-                    30000,
-                    status.nextTransition === null
-                        ? 30000
-                        : Math.max(1000, status.nextTransition - now),
-                );
+        if (!options || !server_time || reservation) return;
+        // Sebar polling agar browser tidak serentak; pemilik slot fokus menyelesaikan formulir.
+        const delay = registrationRefreshDelay(failed, status.needsRefresh, status.nextTransition, now);
         const timer = window.setTimeout(refresh, delay);
         const visible = () => {
             if (document.visibilityState === "visible") refresh();
@@ -104,7 +99,7 @@ function useRegistration() {
             window.removeEventListener("online", refresh);
             document.removeEventListener("visibilitychange", visible);
         };
-    }, [options, server_time, invitation, attempt, failed]);
+    }, [options, server_time, invitation, reservation, attempt, failed]);
 
     return {
         ...status,
@@ -207,7 +202,7 @@ export function RegistrationCountdown() {
                   : status.upcoming
                     ? "Pendaftaran dibuka dalam"
                     : status.state === "sold_out"
-                      ? "Kuota habis"
+                      ? "Tiket sudah habis"
                       : status.state === "unavailable"
                         ? "Pendaftaran Umum belum tersedia"
                         : status.state === "closed"
@@ -215,7 +210,7 @@ export function RegistrationCountdown() {
                           : "Jadwal pendaftaran segera diumumkan");
 
     return (
-        <section
+        <LandingAdmission><section
             className="registration-launch"
             id="pendaftaran"
             aria-labelledby="registration-heading"
@@ -287,7 +282,7 @@ export function RegistrationCountdown() {
                     )
                 )}
             </div>
-        </section>
+        </section></LandingAdmission>
     );
 }
 

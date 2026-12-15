@@ -54,6 +54,22 @@ class ConcurrencyTest extends TestCase
         }, $processes);
     }
 
+    public function test_concurrent_public_claims_leave_manual_slots_untouched(): void
+    {
+        [$i, , $a] = $this->fixture(15);
+        $a->update(['manual_slots' => 14]);
+        $jobs = [];
+        foreach (range(1, 8) as $n) {
+            $jobs[] = ['reserve', ['input' => $this->input($i, $a, $n), 'owner' => 'public-'.$n]];
+        }
+        $results = $this->race($jobs);
+        $this->assertSame(1, count(array_filter($results, fn ($r) => $r['ok'])));
+        $this->assertSame(1, Reservation::count());
+        $this->assertSame(1, DB::table('bib_numbers')->whereNotNull('reservation_id')->count());
+        $this->assertSame(14, $a->fresh()->manual_slots);
+        $this->assertSame(['issued' => 0, 'held' => 1, 'pending' => 0, 'available' => 0], app(Registration::class)->counts($a));
+    }
+
     public function test_cancellation_and_last_slot_claims_restore_capacity_only_once_without_reusing_bib(): void
     {
         [$i, $batch] = $this->fixture();

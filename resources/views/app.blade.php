@@ -3,7 +3,9 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="HAKORDIA BEDAS RUN 2026. Satu langkah, satu integritas. 12 Desember 2026 di Dome Bale Rame, Kabupaten Bandung.">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if (($page['component'] ?? null) !== 'Home')
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+    @endif
     <link rel="icon" type="image/webp" href="/assets/logo-stacked.webp">
     @if (($page['component'] ?? null) === 'Home')
         <link rel="preload" as="image" href="/assets/logo.webp" fetchpriority="high">

@@ -9,8 +9,9 @@ export type RacePackParticipant = {
     note?: string | null; representative_whatsapp?: string | null;
 };
 type Choice = { id: number; name: string };
+type Jersey = { size: string; total: number; collected: number; remaining: number };
 type Props = {
-    summary: { total: number; collected: number; remaining: number; today: number; updated_at: string; jerseys: { size: string; total: number; collected: number; remaining: number }[] };
+    summary: { total: number; collected: number; remaining: number; today: number; updated_at: string; jersey_groups: { lane: string; label: string; total: number; jerseys: Jersey[] }[] };
     participants: { data: RacePackParticipant[]; total: number; from: number | null; current_page: number; links: { url: string | null; label: string; active: boolean }[] };
     filters: Record<string, string>; batches: Choice[]; activities: Choice[]; staff: Choice[];
 };
@@ -49,10 +50,13 @@ export default function RacePackDashboard(p: Props) {
         <div className="dashboard-overview">
             <section className="dashboard-card"><div className="dashboard-card-heading"><h2><Shirt size={22} aria-hidden="true" />Distribusi jersey per ukuran</h2><span className="dashboard-total">{count(s.total)} jersey</span></div>
                 <p className="muted">Kebutuhan dari tiket berlaku. Jumlah belum diserahkan mengikuti peserta, tanpa pencatatan stok gudang.</p>
-                <div className="table-wrap" role="region" aria-label="Rekap ukuran jersey" tabIndex={0}><table><thead><tr><th scope="col">Ukuran</th><th scope="col">Total kebutuhan</th><th scope="col">Diserahkan</th><th scope="col">Belum diserahkan</th></tr></thead><tbody>{s.jerseys.map(row => <tr key={row.size}><th scope="row">{row.size}</th><td>{count(row.total)}</td><td>{count(row.collected)}</td><td><strong>{count(row.remaining)}</strong></td></tr>)}</tbody></table></div>
-                {!s.jerseys.length && <p className="empty">Belum ada data ukuran jersey.</p>}
+                <div className="race-pack-jersey-grid">{s.jersey_groups.map(group => <section className="race-pack-jersey-group" aria-labelledby={`jersey-${group.lane}`} key={group.lane}>
+                    <div className="dashboard-card-heading"><h3 id={`jersey-${group.lane}`}>Peserta {group.label}</h3><span className="dashboard-total">{count(group.total)} jersey</span></div>
+                    <div className="table-wrap" role="region" aria-label={`Rekap ukuran jersey ${group.label}`} tabIndex={0}><table><thead><tr><th scope="col">Ukuran</th><th scope="col">Total kebutuhan</th><th scope="col">Diserahkan</th><th scope="col">Belum diserahkan</th></tr></thead><tbody>{group.jerseys.map(row => <tr key={row.size}><th scope="row">{row.size}</th><td>{count(row.total)}</td><td>{count(row.collected)}</td><td><strong>{count(row.remaining)}</strong></td></tr>)}</tbody></table></div>
+                    {!group.jerseys.length && <p className="empty">Belum ada data ukuran jersey.</p>}
+                </section>)}</div>
             </section>
-            <section className="dashboard-card dashboard-pickups"><p className="eyebrow">PROGRES DISTRIBUSI</p><h2>Race pack tersalurkan</h2><strong className="dashboard-percentage">{progress}<span>%</span></strong><progress max={Math.max(1, s.total)} value={s.collected} aria-label={`${s.collected} dari ${s.total} race pack diserahkan`} /><dl><div><dt>Diserahkan</dt><dd>{count(s.collected)}</dd></div><div><dt>Belum diserahkan</dt><dd>{count(s.remaining)}</dd></div></dl><p className="muted">Tiket dibatalkan dan pengajuan belum disetujui tidak dihitung. Pengambilan yang dikoreksi kembali berstatus belum diambil.</p></section>
+            <section className="dashboard-card dashboard-pickups race-pack-pickup-summary"><div><p className="eyebrow">PROGRES DISTRIBUSI</p><h2>Race pack tersalurkan</h2><p className="muted">Tiket dibatalkan dan pengajuan belum disetujui tidak dihitung. Pengambilan yang dikoreksi kembali berstatus belum diambil.</p></div><div><strong className="dashboard-percentage">{progress}<span>%</span></strong><progress max={Math.max(1, s.total)} value={s.collected} aria-label={`${s.collected} dari ${s.total} race pack diserahkan`} /><dl><div><dt>Diserahkan</dt><dd>{count(s.collected)}</dd></div><div><dt>Belum diserahkan</dt><dd>{count(s.remaining)}</dd></div></dl></div></section>
         </div>
         <section className="dashboard-card"><div className="panel-heading"><div><h2>Peserta & penerima race pack</h2><p className="muted">Pengambilan terbaru ditampilkan lebih dahulu. Filter berikut hanya berlaku pada daftar ini.</p></div><strong>{count(p.participants.total)} peserta</strong></div>
             <div className="race-pack-list-filters">

@@ -7,6 +7,7 @@ RUN apk add --no-cache libpq icu-libs libpng freetype libjpeg-turbo libwebp onig
 WORKDIR /var/www/html
 COPY docker/php.ini /usr/local/etc/php/conf.d/event.ini
 COPY docker/fpm.conf /usr/local/etc/php-fpm.d/zz-event.conf
+COPY docker/admission-fpm.conf /usr/local/etc/php-fpm.d/zz-admission.conf
 
 FROM php-base AS vendor
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
@@ -36,5 +37,6 @@ CMD ["php-fpm"]
 
 FROM nginx:1.28-alpine AS web
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/laravel-fastcgi.conf /etc/nginx/laravel-fastcgi.conf
 COPY --from=app /var/www/html/public /var/www/html/public
 EXPOSE 80

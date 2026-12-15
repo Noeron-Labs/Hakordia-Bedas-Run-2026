@@ -38,7 +38,7 @@ class SubmissionsTest extends TestCase
         $this->assertSame(0, $service->expire());
         $this->assertDatabaseHas('bib_numbers', ['bib' => '520001', 'reservation_id' => $hold->id]);
         $this->assertNotContains(1, app(BibNumbers::class)->available('public'));
-        $this->assertSame('held', $service->options()[0]['state']);
+        $this->assertSame('sold_out', $service->options()[0]['state']);
         $this->assertStringNotContainsString($this->answers()['address'], DB::table('submissions')->value('private_data'));
         $this->expectException(ValidationException::class);
         $service->reserve($this->input($i, $a, 2), 'other');

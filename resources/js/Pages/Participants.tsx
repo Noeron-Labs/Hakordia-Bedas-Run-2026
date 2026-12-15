@@ -3,7 +3,12 @@ import useAutomaticFilters from "../lib/useAutomaticFilters";
 import InstitutionField from "../Components/InstitutionField";
 import { StaffLayout, Field, Link, Notice } from "../Components/UI";
 
-type Row = Record<string, string | null> & { id: string; name: string };
+type Row = Record<(typeof columns)[number][0], string | null> & {
+    id: string;
+    name: string;
+    ticket_state: string;
+    can_collect_race_pack?: boolean;
+};
 type Choice = { value: string; label: string };
 type Props = {
     tickets: {
@@ -33,7 +38,7 @@ const columns = [
     ["institution_name", "Instansi"],
     ["validation_status", "Status Validasi"],
     ["pickup_status", "Status Race Pack"],
-];
+] as const;
 
 const filterKeys = [
     "q",
@@ -110,6 +115,7 @@ export default function Participants(p: Props) {
     const exportQuery = new URLSearchParams(p.filters);
     const detailUrl = (row: Row, index: number) =>
         `/admin/detail-peserta/${row.id}?${new URLSearchParams({ ...p.filters, page: String(p.tickets.current_page), no: String((p.tickets.from || 1) + index) })}`;
+    const pickupQuery = new URLSearchParams({ ...p.filters, page: String(p.tickets.current_page) });
     return (
         <StaffLayout title="Peserta & Ekspor">
             <section className="panel participant-report">
@@ -260,13 +266,24 @@ export default function Participants(p: Props) {
                                         </td>
                                     ))}
                                     <td className="participant-actions">
-                                        <Link
-                                            className="participant-detail-button"
-                                            href={detailUrl(row, index)}
-                                            aria-label={`Lihat detail ${row.name}`}
-                                        >
-                                            Lihat Detail
-                                        </Link>
+                                        <div className="flex items-center gap-2" style={{ width: "max-content" }}>
+                                            <Link
+                                                className="participant-detail-button"
+                                                href={detailUrl(row, index)}
+                                                aria-label={`Lihat detail ${row.name}`}
+                                            >
+                                                Lihat Detail
+                                            </Link>
+                                            {row.can_collect_race_pack && !blocked && (
+                                                <Link
+                                                    className="button button-small"
+                                                    href={`/admin/peserta/${row.id}/ambil-race-pack?${pickupQuery}`}
+                                                    aria-label={`Ambil race pack untuk ${row.name}`}
+                                                >
+                                                    Ambil Race Pack
+                                                </Link>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))}

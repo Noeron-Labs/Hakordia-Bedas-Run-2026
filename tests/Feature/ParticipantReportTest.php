@@ -26,7 +26,7 @@ class ParticipantReportTest extends TestCase
         $book = $this->readSpreadsheet($this->get('/admin/peserta-ekspor'.$query)->assertOk()->streamedContent());
         $this->assertSame(1, $book->getSheetCount());
         $sheet = $book->getActiveSheet();
-        $headers = $sheet->rangeToArray('A5:AC5')[0];
+        $headers = $sheet->rangeToArray('A5:AD5')[0];
         $last = $sheet->getHighestDataRow();
         $rows = [];
         for ($row = 6; $row <= $last; $row++) {
@@ -49,7 +49,7 @@ class ParticipantReportTest extends TestCase
         DB::table('submissions')->where('reservation_id', $legacy->reservation_id)->delete();
         $service->reserve($this->input($i, $a, 5), 'unsubmitted');
         $this->actingAs($this->admin())->get('/admin/peserta')->assertInertia(fn (Assert $p) => $p->has('tickets.data', 4)
-            ->where('tickets.total', 4)->missing('tickets.data.0.answers_cipher')->missing('tickets.data.0.private_data')->where('tickets.data.0.nik', $this->input($i, $a)['nik'])->missing('tickets.data.0.whatsapp'));
+            ->where('tickets.total', 4)->missing('tickets.data.0.answers_cipher')->missing('tickets.data.0.private_data')->where('tickets.data.0.nik', $this->input($i, $a)['nik'])->missing('tickets.data.0.whatsapp')->missing('tickets.data.0.blood_type'));
         $this->get('/admin/peserta?q=&lane=&batch=')->assertInertia(fn (Assert $p) => $p->where('filters', [])->where('tickets.total', 4));
         $this->get('/admin/peserta?validation=pending&gender=Perempuan&jersey_size=L&q=F5')->assertInertia(fn (Assert $p) => $p->has('tickets.data', 1)
             ->where('tickets.data.0.id', $pending->id)->where('tickets.data.0.bib', 'F5 520002')->missing('tickets.data.0.bib_state')->where('tickets.data.0.pickup_status', 'Belum ada tiket'));
@@ -97,7 +97,7 @@ class ParticipantReportTest extends TestCase
         $this->assertSame(1, DB::table('pickups')->count());
     }
 
-    public function test_full_export_adds_private_text_in_same_sheet_but_excludes_health_and_access_tokens(): void
+    public function test_full_export_adds_private_text_in_same_sheet_but_excludes_medical_history_and_access_tokens(): void
     {
         [$i, , $a] = $this->fixture();
         $service = app(Registration::class);
@@ -106,8 +106,8 @@ class ParticipantReportTest extends TestCase
         $book = $this->readSpreadsheet($this->get('/admin/peserta-ekspor?include_private=1')->assertOk()->streamedContent());
         $this->assertSame(1, $book->getSheetCount());
         $sheet = $book->getActiveSheet();
-        $headers = $sheet->rangeToArray('A5:AC5')[0];
-        foreach (['NIK' => $this->input($i, $a)['nik'], 'Nomor Whatsapp' => '081234567890', 'Kontak Darurat' => '081234567891', 'Detail Alamat' => $this->answers()['address']] as $label => $value) {
+        $headers = $sheet->rangeToArray('A5:AD5')[0];
+        foreach (['NIK' => $this->input($i, $a)['nik'], 'Nomor Whatsapp' => '081234567890', 'Kontak Darurat' => '081234567891', 'Detail Alamat' => $this->answers()['address'], 'Golongan Darah' => 'Tidak tahu'] as $label => $value) {
             $cell = $sheet->getCell(Coordinate::stringFromColumnIndex(array_search($label, $headers) + 1).'6');
             $this->assertSame($value, $cell->getValue());
             $this->assertSame(DataType::TYPE_STRING, $cell->getDataType());

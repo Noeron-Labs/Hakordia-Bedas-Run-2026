@@ -10,6 +10,6 @@ class Allocation extends Model
 
     protected function casts(): array
     {
-        return ['quota' => 'integer'];
+        return ['quota' => 'integer', 'manual_slots' => 'integer'];
     }
 }

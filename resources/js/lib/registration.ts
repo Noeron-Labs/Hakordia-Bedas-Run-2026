@@ -6,6 +6,11 @@ export type Option = {
 
 export type InvitationAccess = { name: string; institution_id: number | null; institution_name?: string | null; expires_at: string | null; accepting: boolean; message: string | null };
 
+export function registrationRefreshDelay(failed: boolean, needsRefresh: boolean, nextTransition: number | null, now: number, random = Math.random()) {
+    const base = failed ? 45000 : needsRefresh ? 3000 : Math.min(30000, nextTransition === null ? 30000 : Math.max(1000, nextTransition - now));
+    return base + Math.floor(random * 5000);
+}
+
 export function registrationStatus(options: Option[], now: number) {
     const active = options.filter(o => ['open', 'held', 'scheduled'].includes(o.state));
     const needsRefresh = active.some(o => now >= Date.parse(o.closes_at) || (o.state === 'scheduled' && now >= Date.parse(o.opens_at)));

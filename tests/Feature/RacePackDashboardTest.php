@@ -47,6 +47,49 @@ class RacePackDashboardTest extends TestCase
         $this->get('/petugas/race-pack/dashboard?lane=internal')->assertInertia(fn (Assert $p) => $p->where('participants.total', 0)->where('summary.total', 0));
     }
 
+    public function test_jerseys_are_separated_by_registration_lane_including_inclusive_series_and_scope_filters(): void
+    {
+        [$institution, $batch, $public] = $this->fixture();
+        EventSetting::findOrFail(1)->update(['jersey_sizes' => ['S', 'M', 'L', 'XL']]);
+        [, , $grant, $internal] = $this->invitationFixture($batch, $institution, 4);
+        $service = app(Registration::class);
+        $ops = app(Operations::class);
+        $staff = User::factory()->create(['role' => 'race_pack']);
+        $hold = $service->reserve($this->input($institution, $public), 'public');
+        $ticket = $this->issue($service, $hold->id, 'public', $this->answers());
+        $ops->collect($ticket->qr_token, $staff->id);
+        foreach ([['XL', false, 0], ['M', true, 1], ['M', false, 0]] as $index => [$size, $disabled, $category]) {
+            $owner = 'invited-'.$index;
+            $hold = $service->reserve([...$this->input($institution, $internal[$category], $index + 2), 'is_disabled' => $disabled], $owner, $grant);
+            $ticket = $this->issue($service, $hold->id, $owner, [...$this->answers(), 'jersey_size' => $size, 'is_disabled' => $disabled]);
+            if ($disabled) {
+                $this->assertSame('inclusive', $ticket->bib_lane);
+            }
+            if ($index > 0) {
+                $ops->collect($ticket->qr_token, $staff->id);
+            }
+            if ($index === 2) {
+                $ops->correct($ticket->id, $this->reviewer()->id, 'Koreksi sintetis');
+            }
+        }
+        EventSetting::findOrFail(1)->update(['jersey_sizes' => ['S', 'M', 'L']]);
+        $this->actingAs($staff)->get('/petugas/race-pack/dashboard')->assertInertia(fn (Assert $p) => $p
+            ->where('summary.total', 4)->where('summary.collected', 2)->has('summary.jersey_groups', 2)
+            ->where('summary.jersey_groups.0.lane', 'public')->where('summary.jersey_groups.0.label', 'Umum')
+            ->where('summary.jersey_groups.0.total', 1)
+            ->where('summary.jersey_groups.0.jerseys', [['size' => 'S', 'total' => 0, 'collected' => 0, 'remaining' => 0], ['size' => 'M', 'total' => 1, 'collected' => 1, 'remaining' => 0], ['size' => 'L', 'total' => 0, 'collected' => 0, 'remaining' => 0], ['size' => 'XL', 'total' => 0, 'collected' => 0, 'remaining' => 0]])
+            ->where('summary.jersey_groups.1.lane', 'internal')->where('summary.jersey_groups.1.label', 'Undangan')
+            ->where('summary.jersey_groups.1.total', 3)
+            ->where('summary.jersey_groups.1.jerseys', [['size' => 'S', 'total' => 0, 'collected' => 0, 'remaining' => 0], ['size' => 'M', 'total' => 2, 'collected' => 1, 'remaining' => 1], ['size' => 'L', 'total' => 0, 'collected' => 0, 'remaining' => 0], ['size' => 'XL', 'total' => 1, 'collected' => 0, 'remaining' => 1]]));
+        $this->get('/petugas/race-pack/dashboard?lane=internal')->assertInertia(fn (Assert $p) => $p
+            ->where('summary.total', 3)->has('summary.jersey_groups', 1)->where('summary.jersey_groups.0.label', 'Undangan')->where('summary.jersey_groups.0.total', 3));
+        $this->get('/petugas/race-pack/dashboard?batch='.$batch->id.'&activity=2')->assertInertia(fn (Assert $p) => $p
+            ->where('summary.total', 1)->where('summary.collected', 1)
+            ->where('summary.jersey_groups.0.total', 0)->where('summary.jersey_groups.1.total', 1));
+        $this->get('/petugas/race-pack/dashboard?lane=public&activity=2')->assertInertia(fn (Assert $p) => $p
+            ->where('summary.total', 0)->has('summary.jersey_groups', 1)->where('summary.jersey_groups.0.label', 'Umum')->where('summary.jersey_groups.0.total', 0));
+    }
+
     public function test_list_is_minimal_and_detail_reveals_only_operational_receiver_fields_with_audit(): void
     {
         [$i, , $a] = $this->fixture();

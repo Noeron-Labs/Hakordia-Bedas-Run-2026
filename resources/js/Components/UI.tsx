@@ -340,7 +340,7 @@ export const states: Record<string, string> = {
     unavailable: "Pendaftaran belum tersedia",
     scheduled: "Segera dibuka",
     held: "Semua slot sedang dipesan",
-    sold_out: "Kuota habis",
+    sold_out: "Tiket sudah habis",
     closed: "Pendaftaran ditutup",
 };
 export function duration(ms: number) {

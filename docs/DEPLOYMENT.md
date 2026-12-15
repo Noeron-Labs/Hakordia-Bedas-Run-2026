@@ -1,5 +1,109 @@
 # Deployment Docker/Coolify — Hostinger KVM 4
 
+## Sinkronisasi v0.3.0 — 15 Desember 2026
+
+Resource `hakordia-bedas-run-2026` tetap memakai branch `main` di Coolify. **Auto Deploy** dinonaktifkan sebelum sinkronisasi Git; pemeriksaan GitHub Actions tetap berjalan terpisah. Publikasi `v0.3.0` tidak menjalankan deployment. Source Race Pack dan konfigurasi Nginx efektif di VPS sudah direkonsiliasi ke Git, termasuk respons 204 pada `/assets/hero-event.mp4`. `HERO_VIDEO_ENABLED=true` saja tidak membuka kembali video selama aturan Nginx ini aktif.
+
+Jika ada deployment manual berikutnya, gunakan commit rilis yang sama untuk app, web, worker, dan scheduler. Periksa `php artisan migrate:status` terlebih dahulu: migrasi `2026_11_19_000024_add_manual_slots_to_allocations` menambah `manual_slots` dengan default nol pada database yang belum memiliki migrasi tersebut. Pertahankan konfigurasi efektif, kunci yang sudah digunakan, volume persisten dan antrean Redis; riwayat di bawah menjelaskan penerapan hotfix sebelum source disatukan.
+
+## Pengisian otomatis hingga 40 formulir — 18 November 2026
+
+Rilis terbaru mengisi seluruh tempat formulir yang kosong, maksimal ADMISSION_LIMIT=40, menggantikan pacing ADMISSION_RATE=1 pada catatan historis di bawah. Field rate dan key next tetap diterima untuk kompatibilitas; tidak perlu mengubah environment/cache konfigurasi yang efektif. Publisher setiap lima detik memanggil fill setelah memublikasikan snapshot, tanpa polling PostgreSQL tambahan dari browser. Interval browser tetap 15–20 detik. Key Redis ke-14 bound_at baru akan terisi secara bertahap; jangan flush/reset antrean atau sesi.
+
+Paket runtime mencakup app/Services/Admission.php, app/Services/Registration.php, docker/admission/queue.lua dan routes/console.php pada app, worker dan scheduler. Terapkan Lua yang kompatibel lebih dahulu, kemudian source PHP, dan reload PHP-FPM secara graceful. Publisher berikutnya membaca source baru; periksa snapshot TTL tetap positif. Pertahankan konfigurasi efektif, source hotfix lain, volume, kunci, jadwal, kuota, seluruh data peserta dan izin yang sudah sah. Tidak memerlukan migration, perubahan Nginx, rebuild aset runtime, config:cache/config:clear atau restart database. Semua hotfix tetap perlu masuk image baru sebelum redeploy berikutnya.
+
+## Status akses publik terbaru — 17 November 2026
+
+Pengguna sudah memerintahkan pembukaan publik. `site:access disable` diterapkan sekitar 02.44 WIB dan diperiksa melalui HTTPS tanpa cookie. **Production sekarang publik**, sementara jadwal batch, antrean dan login petugas tetap berlaku. Bagian akses sementara di bawah adalah riwayat sebelum pembukaan ini; jangan mengaktifkan kembali pembatasan atau merotasi tautan tanpa instruksi baru pengguna. Tidak diperlukan restart, flush Redis maupun perubahan database.
+
+## Akses sementara melalui tautan khusus — 17 November 2026
+
+Production dibatasi atas instruksi pengguna dan **harus tetap dibatasi sampai pengguna meminta dibuka**. Tidak ada waktu buka otomatis. Jangan menjalankan `site:access disable` sebagai langkah rutin deployment/war. Pengaturan hanya berkas `storage/app/private/site-access.json` (0600) dalam volume privat bersama yang sudah persisten. Jangan menghapus volume/berkas tersebut atau menyalinnya ke image/Git. `.dockerignore` dan `.gitignore` privat sudah mengecualikannya; tidak ada migration atau perubahan database.
+
+Pada terminal container **app**:
+
+```sh
+php artisan site:access status
+# Hanya setelah ada instruksi eksplisit untuk membuka publik:
+php artisan site:access disable
+# Hanya untuk mengaktifkan/mengganti tautan sesuai instruksi pengelola:
+php artisan site:access enable
+```
+
+`enable` membuat tautan acak baru dan mencabut cookie dari generasi lama. Simpan hasilnya privat; siapa pun yang memiliki tautan dapat memperoleh akses situs. Cookie tujuh hari tidak menggantikan login/otorisasi petugas atau Turnstile. Tautan membersihkan address bar melalui redirect 303, tidak masuk navigasi, dan memakai Referrer-Policy no-referrer. Jangan mengaktifkan log URL rahasia.
+
+Rilis harus mencakup `SiteAccess`, `RestrictedSite`, bootstrap middleware, command console, dua entrypoint ringan `docker/site-access.php`/`docker/admission.php`, halaman persiapan dan Nginx pada **app/worker/scheduler/web**. Guard Nginx berjalan sebelum cache publik, termasuk direct `/index.php`; guard formulir menggabungkan pengecekan akses dan antrean, sehingga cookie situs tidak melewati antrean. Health `/up`, aset dan otorisasi asli petugas/tautan pribadi tetap berjalan. Denial tidak membaca PostgreSQL/Redis. Setelah menonaktifkan, cache dan jadwal asli kembali berlaku; tidak perlu config:clear, cache:clear atau restart database.
+
+Penerapan langsung 17 November sekitar 01.27 WIB memakai backup source `/root/hakordia-backups/20261116T182354Z-site-access`, lint Nginx dan reload graceful, tanpa recreate container atau membangun ulang cache konfigurasi lama. Override video production dipertahankan. Tautan tersimpan di berkas privat di luar repository pada laptop pengelola. Semua hotfix runtime masih perlu dimasukkan ke rilis GitHub sebelum redeploy image; jangan gunakan image historis yang menghilangkan guard.
+
+## Antrean dinamis dan pemulihan dari landing — 16 November 2026
+
+Revisi terbaru memakai **13 key** Redis: active, waiting, seen, sequence, next, ready, bindings, positions, retained, availability, capacity, cooldowns dan settling. Kapasitas eligible mengikuti sisa kuota/BIB Umum pada snapshot PostgreSQL, dikurangi izin formulir yang belum terhitung. Snapshot availability/capacity diterbitkan atomik setiap lima detik dengan TTL 15 detik; hilang/kedaluwarsa berarti paused. Ledger settling baru diakui snapshot dengan timestamp Redis sebelum pembacaan database yang lebih baru dari pelepasan. Jangan flush/reset key ini saat merilis.
+
+Sertakan source PHP/Lua dan publisher pada app/worker/scheduler, endpoint pool FPM `/antrean/pulihkan` pada web, script ruang tunggu serta bundle landing. Endpoint resume tidak boot Laravel atau membuka PostgreSQL; GET tanpa ID/intent mengembalikan idle dan tidak membuat posisi. Cookie hakordia_outside hanya petunjuk UI, bukan hak akses. Pengunjung di luar mencoba lagi 45–60 detik berdasarkan cooldown server; pengunjung landing biasa tidak polling. Ruang tunggu tetap 15–20 detik, izin aktif tetap 40/1 masuk per detik.
+
+Penerapan langsung production selesai dengan backup terenkripsi dan salinan laptop privat. Aktifkan publisher baru dan periksa TTL/timestamp otomatis sebelum Lua baru; reload graceful dan pertahankan seluruh aset build lama. Konfigurasi runtime Nginx yang sudah disesuaikan, termasuk guard video, dipertahankan. Tidak membutuhkan migration, reset, perubahan kunci, jadwal, kuota atau data peserta. Cache konfigurasi efektif lama tidak dibangun ulang dari environment historis. Source belum dipush: jangan recreate/redeploy image lama; masukkan seluruh hotfix ke rilis baru lebih dahulu. Detail verifikasi dan batas pengujian tercatat pada IMPLEMENTATION_PLAN.md.
+
+## Status kuota pada antrean — 16 November 2026
+
+Revisi sebelumnya menambah key Redis `availability` (sepuluh key antrean, kini diperluas menjadi 13 di atas) dan command `admission:refresh-status` yang dijadwalkan setiap lima detik. Pastikan scheduler memakai source baru dan snapshot diperbarui otomatis; TTL 15 detik habis akan menahan izin baru dengan paused. Publikasikan status sebelum mengaktifkan Lua baru, tanpa flush/reset Redis atau menjalankan migration. Izin dengan binding reservasi tetap terlindungi. Rilis menyertakan source app/worker/scheduler serta script ruang tunggu dan bundle app/web; pertahankan aset build lama untuk tab yang masih terbuka. Halaman tunggu yang telah memuat JavaScript lama perlu refresh sekali. Tidak mengubah limit 40/1 atau data peserta.
+
+## Hotfix pemulihan antrean — 16 November 2026
+
+Admission.php, queue.lua dan config/admission.php sudah diterapkan langsung pada app/worker/scheduler dengan backup source dan reload FPM graceful. Heartbeat 90 detik kini terpisah dari retensi urutan 30 menit; pertahankan sembilan key antrean saat merilis source terbaru dan jangan flush/reset Redis untuk pembaruan ini. Script menerima protokol tujuh key lama selama reload; cache konfigurasi lama memakai fallback retensi 1.800 detik. Tidak membutuhkan migration, perubahan database peserta atau perubahan limit 40/1. Ikutkan semua hotfix runtime pada build baru sebelum redeploy; source belum dipush. Detail pemeriksaan ada pada IMPLEMENTATION_PLAN.md.
+
+
+## Antrean sebelum formulir Umum — 15 November 2026
+
+Gerbang FIFO menggantikan limiter GET 8 request/detik pada catatan historis di bawah. Production sudah memakai **40 pengguna aktif / 1 pengguna baru per detik**, bukan batas seluruh pengunjung website. Landing, Undangan, Cek Tiket dan petugas tetap dapat diakses. Uji serta keterbatasan tersedia di [laporan antrean](ADMISSION_LOAD_TEST_2026-11-15.md).
+
+Rilis memuat perubahan app **dan** web: `docker/admission.php`, Lua Redis, pool FPM port internal 9001 serta konfigurasi Nginx bersama. Tetap satu aplikasi Laravel; tidak ada dependensi, service, volume atau migration baru. Jangan memperbarui web sendirian terhadap image app lama yang belum memiliki pool/script tersebut. Kode app, worker dan scheduler berasal dari rilis yang sama. Development `php artisan serve` tidak menyediakan endpoint pool/Nginx; biarkan `ADMISSION_ENABLED=false` di development, dan pakai Docker untuk menguji gerbang lengkap.
+
+Environment production:
+
+```dotenv
+ADMISSION_ENABLED=true
+ADMISSION_LIMIT=40
+ADMISSION_RATE=1
+```
+
+Angka 40 dipilih untuk VPS 4 vCPU/16 GiB yang masih berbagi layanan dan CPU steal; jangan menaikkannya menjadi 500 tanpa pengujian. Ini jumlah browser yang diizinkan pada alur Umum, bukan jumlah worker PHP. Pool Laravel tetap 12 worker; pool antrean maksimum 4 worker terpisah. Izin sebelum reservasi berlaku 120 detik sejak diberikan dan diperpanjang singkat saat akses; setelah reservasi, expiry database asal tetap berlaku. Pemeriksaan status antrean setiap 15–20 detik dengan jeda acak; peserta menunggu yang tidak aktif lebih dari 90 detik dapat kehilangan posisinya. Halaman tunggu belum menahan kuota.
+
+Setelah source terbaru dipush, CI lulus dan image baru dibangun pada **resource/project serta volume yang benar**, siapkan konfigurasi/route masing-masing container PHP sesuai prosedur rilis, kemudian pada container **app** jalankan:
+
+```sh
+php artisan admission:prepare
+```
+
+Command idempoten, tidak menghapus urutan/izin jika sudah siap. Pada state baru, command memasukkan hold Umum yang masih aktif ke hitungan agar tidak memaksa mereka keluar. Jika state Redis hilang, pengunjung baru tetap menunggu sampai command dijalankan lagi setelah database siap; konfirmasi peserta tidak diberi gerbang baru. Gangguan Redis secara menyeluruh masih dapat mengganggu cache/wilayah/rate limiting aplikasi dan bukan hanya antrean.
+
+Aktivasi gateway tidak memerlukan `database:reset`, `migrate:fresh`, penggantian kunci, `down -v`, atau pembersihan sesi/Redis. Pertahankan APP_KEY/NIK_HMAC_KEY untuk tanda tangan baru dan data/tiket lama. Untuk instalasi baru/pemulihan, database beserta unggahan dan kunci harus siap dahulu sebelum `admission:prepare`. Jangan mengarahkan Compose dengan project/volume baru ke database kosong saat bermaksud memperbarui instalasi lama.
+
+Penerapan runtime 15 November mempertahankan konfigurasi efektif lama lalu menambah **hanya** admission; tidak membangun ulang cache konfigurasi dari environment historis yang mungkin berbeda. FPM direload graceful dengan override admission, Nginx diuji lalu direload, dan guard video runtime `204` tetap dipertahankan. Source belum dipush: jangan recreate/redeploy image lama. Rilis baru harus membawa seluruh hotfix dan environment terbaru; rencana reset/deployment manual tanpa Coolify belum dijalankan.
+
+Verifikasi setelah rilis: tanpa cookie GET `/daftar` menuju ruang tunggu (Inertia memakai 409 + X-Inertia-Location); `/antrean/status` memberi posisi/izin tanpa membuka sesi database; setelah izin, formulir bisa dibuka dan refresh tetap berlaku. Periksa juga Undangan, hold lama dan konfirmasi, serta error/latensi pool utama. Pemeriksaan ini tidak memerlukan pengiriman peserta palsu ke production.
+
+## Hasil uji kesiapan dan limiter jaringan bersama — 14 November 2026 sore
+
+Perbaikan `confirmation` (600/IP/menit dan 20/sesi/menit) serta `regions` (1.200/IP/menit dan 60/sesi/menit) sudah diterapkan langsung dengan backup/hash source pada app, worker dan scheduler. Tidak ada migration/reset. Source dan cache route harus berasal dari rilis yang sama; OPcache production memerlukan reload FPM atau container baru setelah perubahan PHP.
+
+Uji sore menemukan satu worker Nginx lama masih melayani konfigurasi sebelum admission control. Sesudah setiap perubahan Nginx manual, jalankan `nginx -t`, reload graceful, lalu verifikasi cohort worker lama selesai dan HTTP benar-benar memakai konfigurasi baru. Jangan menganggap file config terbaru atau hasil `nginx -t` membuktikan semua worker telah berganti. Jangan menyalin PID lama dari laporan untuk dihentikan; identifikasi ulang container/proses yang benar. Hindari restart proxy bersama atau membunuh seluruh worker saat ada peserta aktif.
+
+Laporan [kesiapan war ulang](REWAR_READINESS_2026-11-14.md) memisahkan hasil origin, WAN, antrean dan backup. Origin lulus hingga 200 request/detik; arus 9.991 request formulir/30 detik dilayani melalui antrean. Itu bukan bukti 4.000 POST serentak. CPU steal sempat 71% dan satu probe timeout; konfirmasikan penyebab pada penyedia bila berulang, tanpa menyimpulkan throttling hanya dari metrik guest.
+
+Sebelum pembukaan 19.00 WIB, pengguna harus mengubah batch Umum dari closed menjadi Terjadwal dengan waktu baru, sementara Undangan dipertahankan. Hindari redeploy/uji beban/clear cache atau sesi dekat pembukaan. Jangan menimpa hotfix runtime dengan Git/image lama; push dan build seluruh rilis terbaru dahulu, dengan volume dan kunci yang sama.
+
+## Mitigasi war aktif — 14 November 2026
+
+Paket ini mengubah middleware/cache publik, Nginx, halaman tunggu dan kontrol video. Tidak membutuhkan migration atau reset. Perubahan sudah diterapkan langsung pada container production atas permintaan pengguna, tanpa recreate container/database. Jangan redeploy image lama yang menimpa hotfix; push source terbaru dan bangun **app/web/worker/scheduler dari rilis yang sama** sebelum redeploy berikutnya. Pertahankan resource, volume PostgreSQL/Redis/private-data, APP_KEY dan NIK_HMAC_KEY.
+
+- Compose production kini menyediakan `HERO_VIDEO_ENABLED=false` secara default. Poster tetap tampil tanpa unduhan video; set true hanya setelah kapasitasnya dinilai memadai. Development tetap dapat memakai true.
+- Cache Nginx hanya menerima respons publik bertanda middleware, dengan host/format/versi/partial props pada key. Formulir lengkap, admin, tiket, Undangan dan respons cookie tetap tidak dicache. Root/formulir dengan parameter promosi dialihkan ke URL kanonis karena controller tidak memakai parameter tersebut.
+- GET awal formulir Umum dibatasi 8 request/detik, burst 8. Kelebihan diarahkan ke `/waiting-room.html`, yang mencoba kembali acak 8–16 detik saat tab terlihat. Ini bukan antrean FIFO/bernomor dan tidak menjamin slot. Cookie prioritas hanya petunjuk trafik; tidak memberikan otorisasi atau menggantikan pemeriksaan hold di database. Pembatasan ini bukan perlindungan bot/DDoS di edge.
+- Pengiriman, upload, konfirmasi, polling status publik dan pemilik cookie reservasi tidak ikut limiter GET tersebut. Masa berlaku reservasi lama tetap; tidak diperpanjang diam-diam. Cache beberapa tingkat dapat menampilkan status beberapa detik tertinggal; semua klaim tetap diperiksa ulang secara atomik.
+- Cache konfigurasi/route yang dipakai runtime saat insiden perlu dibuat kembali setelah recreate app, worker dan scheduler dengan `php artisan config:cache` serta `php artisan route:cache`. Tidak perlu mengosongkan cache/sesi saat war untuk menerapkan paket ini.
+- Sebelum deployment berikutnya, jalankan `python3 tests/Support/nginx-protection.py` dengan Docker. Tes memakai FastCGI sintetis/port lokal acak, tanpa database production; CI juga menjalankannya. Rincian insiden, backup dan batas pemeriksaan: [INCIDENT_2026-11-14.md](INCIDENT_2026-11-14.md).
+
 ## Paket dan batas saat ini
 
 Perbaikan pagination 12 November 2026: pada production dengan APP_URL HTTPS, resolver path paginator memakai pembentuk URL Laravel yang sudah dipaksa HTTPS. Ini mencegah tautan Berikutnya/Sebelumnya berbentuk HTTP ketika TLS berakhir di proxy. Redeploy image aplikasi yang memuat perubahan AppServiceProvider; tidak ada migration/reset database atau perubahan trusted proxy yang diperlukan untuk perbaikan ini. Setelah redeploy, muat ulang halaman peserta/validasi dan periksa perpindahan halaman beserta filter.

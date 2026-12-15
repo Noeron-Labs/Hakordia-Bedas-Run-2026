@@ -4,6 +4,8 @@ Website informasi dan pendaftaran tiket gratis milik Inspektorat Daerah Kabupate
 
 Domain production tujuan: **https://hakordiabedasrun.bandungkab.go.id**. Panduan perpindahan DNS, Coolify dan Turnstile tersedia di [Deployment](docs/DEPLOYMENT.md#perpindahan-domain-resmi--9-november-2026).
 
+Pendaftaran Umum kini memakai antrean FIFO sebelum formulir, dengan batas awal 40 pengguna aktif dan 1 pengguna baru/detik. Hold yang sudah aktif tetap dapat dilanjutkan; Undangan terpisah. Siapkan state dengan `php artisan admission:prepare` setelah database/rilis siap. Lihat [penerapan antrean](docs/DEPLOYMENT.md#antrean-sebelum-formulir-umum--15-november-2026) dan [hasil pengujian](docs/ADMISSION_LOAD_TEST_2026-11-15.md); hasil ini bukan jaminan bebas downtime.
+
 ## Dokumentasi dan versioning
 
 Versi terbaru: **v0.2.0** (7 November 2026). Rincian perubahan dan petunjuk penerapan tersedia pada [catatan rilis](CHANGELOG.md#v020--7-november-2026).

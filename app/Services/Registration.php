@@ -17,6 +17,7 @@ use App\Models\Submission;
 use App\Models\Ticket;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -71,7 +72,7 @@ class Registration
 
         $pending = Reservation::where('allocation_id', $allocation->id)->where('status', 'submitted')->count();
 
-        return ['issued' => $issued, 'held' => $held, 'pending' => $pending, 'available' => max(0, $allocation->quota - $issued - $held - $pending)];
+        return ['issued' => $issued, 'held' => $held, 'pending' => $pending, 'available' => max(0, $allocation->quota - $allocation->manual_slots - $issued - $held - $pending)];
     }
 
     public function invitation(?array $grant): ?Invitation
@@ -86,6 +87,16 @@ class Registration
 
     public function options(?Invitation $invitation = null): array
     {
+        if ($invitation === null && app()->environment('production')) {
+            // Hanya tampilan publik; klaim kuota/BIB tetap membaca database di dalam transaksi.
+            return Cache::remember('registration:public-options:v1', 2, fn () => $this->freshOptions());
+        }
+
+        return $this->freshOptions($invitation);
+    }
+
+    private function freshOptions(?Invitation $invitation = null): array
+    {
         $now = self::time();
         $batches = Batch::all()->keyBy('id');
         $activities = Activity::all()->keyBy('id');
@@ -99,33 +110,47 @@ class Registration
         $invitationCounts = $invitation?->counts($now);
         $bibLanes = $invitation ? ['internal', 'inclusive'] : ['public'];
         $availableBibs = array_sum(array_map(fn ($series) => count(app(BibNumbers::class)->available($series)), $bibLanes));
-        $pendingBibs = DB::table('bib_numbers')->whereIn('lane', $bibLanes)->whereNull('invitation_id')->whereIn('reservation_id', Reservation::where('status', 'submitted')->orWhere(fn ($q) => $q->where('status', 'held')->where('expires_at', '>', $now))->select('id'))->count();
+        $heldBibs = DB::table('bib_numbers')->whereIn('lane', $bibLanes)->whereNull('invitation_id')->whereIn('reservation_id', Reservation::where('status', 'held')->where('expires_at', '>', $now)->select('id'))->count();
         $special = $invitation ? DB::table('bib_numbers')->where('invitation_id', $invitation->id)->where(fn ($q) => $q->whereNull('reservation_id')->orWhereIn('reservation_id', Reservation::where('expires_at', '<=', $now)->where('status', 'held')->orWhereIn('status', ['expired', 'cancelled'])->select('id')))->exists() : false;
         if ($special) {
             $availableBibs++;
         }
 
-        return Allocation::where('lane', $lane)->when($invitation?->allocation_id, fn ($q) => $q->where('id', $invitation->allocation_id))->when($invitation, fn ($q) => $q->where('batch_id', $invitation->batch_id), fn ($q) => $q->where('activity_id', 1))->get()->filter(fn ($a) => ($batches[$a->batch_id]->lane === null || $batches[$a->batch_id]->lane === $lane) && $batches[$a->batch_id]->status !== 'draft' && $types[$a->participant_type_id]->active && $types[$a->participant_type_id]->code === $lane)->map(function ($a) use ($batches, $activities, $types, $now, $issued, $held, $pending, $invitation, $invitationCounts, $availableBibs, $pendingBibs) {
+        return Allocation::where('lane', $lane)->when($invitation?->allocation_id, fn ($q) => $q->where('id', $invitation->allocation_id))->when($invitation, fn ($q) => $q->where('batch_id', $invitation->batch_id), fn ($q) => $q->where('activity_id', 1))->get()->filter(fn ($a) => ($batches[$a->batch_id]->lane === null || $batches[$a->batch_id]->lane === $lane) && $batches[$a->batch_id]->status !== 'draft' && $types[$a->participant_type_id]->active && $types[$a->participant_type_id]->code === $lane)->map(function ($a) use ($batches, $activities, $types, $now, $issued, $held, $pending, $invitation, $invitationCounts, $availableBibs, $heldBibs) {
             $b = $batches[$a->batch_id];
             $counts = ['issued' => (int) ($issued[$a->id] ?? 0), 'held' => (int) ($held[$a->id] ?? 0), 'pending' => (int) ($pending[$a->id] ?? 0)];
-            $counts['available'] = max(0, $a->quota - $counts['issued'] - $counts['held'] - $counts['pending']);
+            $counts['available'] = max(0, $a->quota - $a->manual_slots - $counts['issued'] - $counts['held'] - $counts['pending']);
             $counts['available'] = min($counts['available'], $availableBibs);
             $state = match (true) {
                 $invitation && (! $invitation->active || $invitation->expires_at <= $now) => 'closed',
                 $b->status === 'closed' || $now >= $b->closes_at => 'closed',
                 $now < $b->opens_at => 'scheduled',
                 ! in_array($b->status, ['scheduled', 'open']) => 'closed',
-                $counts['issued'] >= $a->quota => 'sold_out',
-                $availableBibs === 0 && $pendingBibs === 0 => 'sold_out',
+                $a->quota <= $a->manual_slots + $counts['issued'] + $counts['pending'] => 'sold_out',
+                $availableBibs === 0 && $heldBibs === 0 => 'sold_out',
                 $counts['available'] === 0 => 'held',
                 default => 'open',
             };
             if ($invitationCounts && $state === 'open' && $invitationCounts['available'] === 0) {
-                $state = $invitationCounts['held'] + $invitationCounts['pending'] > 0 ? 'held' : 'sold_out';
+                $state = $invitationCounts['held'] > 0 ? 'held' : 'sold_out';
             }
 
             return ['id' => $a->id, 'batch' => $b->name, 'activity' => $activities[$a->activity_id]->name, 'participant_type' => $types[$a->participant_type_id]->name, 'state' => $state, 'opens_at' => $b->opens_at->toIso8601String(), 'closes_at' => $b->closes_at->toIso8601String(), ...$counts];
         })->values()->all();
+    }
+
+    public function admissionSnapshot(): array
+    {
+        return DB::transaction(function () {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+            $options = $this->freshOptions();
+            $current = array_values(array_filter($options, fn ($option) => in_array($option['state'], ['open', 'held'], true)));
+            $holds = Reservation::whereIn('allocation_id', Allocation::where('lane', 'public')->select('id'))->where('status', 'held')
+                ->where('expires_at', '>', self::time())->pluck('id')->mapWithKeys(fn ($id) => [$id => true])->all();
+
+            return ['options' => $options, 'holds' => $holds,
+                'remaining' => min(array_sum(array_column($current, 'available')), count(app(BibNumbers::class)->available('public')))];
+        });
     }
 
     public function reserve(array $data, string $owner, ?array $invitationGrant = null, ?Reservation $principal = null): Reservation
@@ -362,7 +387,7 @@ class Registration
                 self::fail('Instansi lama tidak tersedia atau nomor BIB penuh.');
             }
             $counts = $this->counts($a, $now);
-            if ($a->quota < $counts['issued'] + $counts['held'] + $counts['pending']) {
+            if ($a->quota < $a->manual_slots + $counts['issued'] + $counts['held'] + $counts['pending']) {
                 self::fail('Kapasitas berubah. Hubungi panitia.');
             }
             if (! in_array($data['jersey_size'], $settings->jersey_sizes, true)) {

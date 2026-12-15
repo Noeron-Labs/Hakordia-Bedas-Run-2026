@@ -80,5 +80,7 @@ jobs:
           npm run check
           npm test
           npm run build
+      - name: Uji cache publik dan pembatasan Nginx terisolasi
+        run: python3 tests/Support/nginx-protection.py
       - name: Uji backend dan concurrency PostgreSQL
         run: php artisan test --compact
