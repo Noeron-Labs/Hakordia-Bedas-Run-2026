@@ -151,7 +151,7 @@ class ParticipantReport
         ];
         if ($private) {
             $data += ['pickup_representative_whatsapp' => $receiver['representative_whatsapp'], 'nik' => $nik, 'whatsapp' => (new Reservation)->setRawAttributes(['whatsapp' => $record->whatsapp_cipher])->whatsapp];
-            foreach (['birth_date', 'emergency_contact', 'province', 'regency', 'district', 'village', 'address'] as $key) {
+            foreach (['birth_date', 'emergency_contact', 'province', 'regency', 'district', 'village', 'address', 'blood_type'] as $key) {
                 $data[$key] = $answers[$key] ?? null;
             }
         }

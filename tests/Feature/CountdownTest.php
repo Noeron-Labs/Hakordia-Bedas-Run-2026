@@ -63,4 +63,24 @@ class CountdownTest extends TestCase
         ParticipantType::findOrFail($allocation->participant_type_id)->update(['active' => false]);
         $this->get('/')->assertInertia(fn (Assert $page) => $page->has('options', 0));
     }
+
+    public function test_valid_and_pending_fill_quota_while_only_unsubmitted_holds_are_temporary(): void
+    {
+        [$institution, , $allocation] = $this->fixture(2);
+        $service = app(Registration::class);
+        $this->issue($service, $service->reserve($this->input($institution, $allocation), 'one')->id, 'one', $this->answers());
+        $hold = $service->reserve($this->input($institution, $allocation, 2), 'two');
+        $this->assertSame('held', $service->options()[0]['state']);
+        $submission = $service->submit($hold->id, 'two', $this->answers());
+        $option = $service->options()[0];
+        $this->assertSame('sold_out', $option['state']);
+        $this->assertSame(1, $option['issued']);
+        $this->assertSame(1, $option['pending']);
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('options.0.state', 'sold_out'));
+        $service->reject($submission->id, $this->reviewer(), 'Penolakan sintetis untuk menguji kuota');
+        $hold = $service->reserve($this->input($institution, $allocation, 3), 'three');
+        $this->assertSame('held', $service->options()[0]['state']);
+        $hold->update(['expires_at' => Registration::time()->subSecond()]);
+        $this->assertSame('open', $service->options()[0]['state']);
+    }
 }

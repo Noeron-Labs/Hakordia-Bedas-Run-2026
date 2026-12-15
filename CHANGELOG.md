@@ -1,6 +1,19 @@
 # Catatan rilis
 
-## Belum dirilis
+## v0.3.0 — 15 Desember 2026
+
+### Sinkronisasi operasional VPS
+
+- Bawa hotfix Race Pack ke Git: HP memindai dengan bunyi berhasil, laptop meninjau dan mengonfirmasi pada akun petugas yang sama. NIK tampil pada pemeriksaan Race Pack untuk petugas yang berwenang. Admin dapat memilih **Ambil Race Pack** dari daftar peserta, dengan filter dan halaman tetap terbawa saat kembali.
+- Tampilkan distribusi jersey per jalur dan pengurutan alokasi kuota. Ekspor tetap satu Sheet1 dengan 30 kolom, termasuk Golongan Darah.
+- Sertakan pemulihan antrean, kapasitas antrean berdasarkan sisa kuota, pengisian hingga 40 formulir aktif, serta pengaturan akses publik sementara. Pertahankan respons Nginx 204 untuk video hero agar landing memakai poster.
+- Migrasi `2026_11_19_000024_add_manual_slots_to_allocations` menambah cadangan slot manual dengan default nol pada database yang belum memilikinya; lihat [catatan deployment](docs/DEPLOYMENT.md#sinkronisasi-v030--15-desember-2026). Auto Deploy di Coolify nonaktif; publikasi versi tidak mengganti container aktif.
+
+### Antrean pendaftaran Umum — 15 November 2026
+
+- Tambahkan FIFO berposisi sebelum formulir, cookie bertanda tangan, dan masuk otomatis dari ruang tunggu. Pool FPM khusus memakai Redis persisten tanpa boot Laravel/database untuk pengunjung yang menunggu. Batas awal 1 pengguna baru/detik kemudian diganti dengan pengisian otomatis hingga 40 formulir aktif.
+- Lindungi akses GET/POST awal, pertahankan hold lama/refresh/konfirmasi/Undangan, dan ikat pelepasan izin ke ID reservasi agar tab lama tidak melepas izin pengisian baru. State yang hilang harus disiapkan melalui admission:prepare, tanpa reset data.
+- Tambahkan tes gerbang serta laporan pengujian VPS terisolasi 4.000 sesi. Aktifkan runtime production tanpa migration, pergantian kunci/volume, atau recreate container; data peserta dipertahankan. Batas pengujian dan langkah rilis ada pada dokumentasi deployment.
 
 ### Mitigasi lonjakan trafik — 14 November 2026
 

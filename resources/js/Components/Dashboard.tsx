@@ -18,7 +18,7 @@ export default function Dashboard({ summary: s, allocations }: { summary: Dashbo
     const metrics = [
         { label: 'Tiket valid', value: s.valid_tickets, note: 'Peserta utama & pendamping', Icon: TicketCheck, href: '/admin/peserta?validation=valid' },
         { label: 'Menunggu validasi', value: s.pending, note: 'Peserta yang perlu diperiksa', Icon: Clock3, href: '/admin/validasi' },
-        { label: 'Sisa kuota', value: available, note: `${number(s.held)} reservasi aktif`, Icon: Users, href: '/admin/alokasi' },
+        { label: 'Sisa kuota total', value: available, note: `${number(s.held)} reservasi aktif`, Icon: Users, href: '/admin/alokasi' },
         { label: 'Race pack diambil', value: s.picked_up, note: `${number(waiting)} peserta belum mengambil`, Icon: PackageCheck, href: '/admin/peserta?pickup=collected' },
     ];
     return <div className="dashboard">
@@ -53,7 +53,7 @@ export default function Dashboard({ summary: s, allocations }: { summary: Dashbo
         <section className="dashboard-card dashboard-capacity" aria-labelledby="capacity-heading">
             <div className="dashboard-card-heading"><div><p className="eyebrow">KAPASITAS PENDAFTARAN / {number(s.allocated)} SLOT</p><h2 id="capacity-heading">Kuota per batch & kategori</h2></div><Link href="/admin/alokasi" className="text-link">Kelola kuota <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
             <div className="table-wrap" role="region" aria-label="Kuota batch, geser untuk melihat seluruh kolom" tabIndex={0}><table><thead><tr>
-                <th scope="col">Batch / Kategori</th><th scope="col">Jalur</th><th scope="col">Kuota</th><th scope="col">Tiket terbit</th><th scope="col">Menunggu</th><th scope="col">Reservasi aktif</th><th scope="col">Tersedia</th>
+                <th scope="col">Batch / Kategori</th><th scope="col">Jalur</th><th scope="col">Kuota</th><th scope="col">Tiket terbit</th><th scope="col">Menunggu</th><th scope="col">Reservasi aktif</th><th scope="col">Tersedia (total)</th>
             </tr></thead><tbody>{allocations.map(a => <tr key={a.id}><td><strong>{a.batch}</strong><small>{a.activity}</small></td><td><span className="dashboard-lane">{a.lane}</span></td><td>{number(a.quota)}</td><td>{number(a.issued)}</td><td>{number(a.pending)}</td><td>{number(a.held)}</td><td><strong className="green">{number(a.available)}</strong></td></tr>)}</tbody></table></div>
             {!allocations.length && <p className="empty">Belum ada alokasi kuota. Tambahkan batch dan alokasi untuk memulai.</p>}
         </section>

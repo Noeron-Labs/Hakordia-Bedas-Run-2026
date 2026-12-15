@@ -12,23 +12,33 @@ const react = pathToFileURL(require.resolve('react')).href;
 const hooksUrl = url(`let state=[],index=0,refs=[],refIndex=0;
     export const reset=()=>{state=[];index=0;refs=[];refIndex=0};
     export const render=()=>{index=0;refIndex=0};
+    export const useEffect=()=>{};
     export const useRef=initial=>{const i=refIndex++;return refs[i]??={current:initial}};
-    export const useState=initial=>{const i=index++;if(!(i in state))state[i]=initial;return[state[i],value=>{state[i]=value}]};`);
+    export const useState=initial=>{const i=index++;if(!(i in state))state[i]=typeof initial==='function'?initial():initial;return[state[i],value=>{state[i]=value}]};`);
 const inertia = url(`export const usePage=()=>({props:{user:{role:'admin'}}});`);
 const uiUrl = url(`import {createElement as h} from ${JSON.stringify(react)};
     let handler; export const setup=value=>handler=value; export const api=(...args)=>handler(...args);
     export const StaffLayout=({children})=>h('main',null,children);
+    export const Link=props=>h('a',props);
     export const Field=({label,children,error})=>h('label',null,label,children,error&&h('small',{role:'alert'},error));
     export const Notice=({children})=>h('aside',null,children); export const wib=value=>value;`);
 const scannerUrl = url(`export default function Scanner(){return null}`);
 const hooks = await import(hooksUrl);
 const api = await import(uiUrl);
-const source = await readFile(new URL('../../resources/js/Pages/RacePack.tsx', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText
-    .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(name==='react'?hooksUrl:name==='@inertiajs/react'?inertia:name==='../Components/UI'?uiUrl:name==='../Components/Scanner'?scannerUrl:pathToFileURL(require.resolve(name)).href)}`);
-const {default: RacePack} = await import(url(compiled));
-globalThis.window = { matchMedia: () => ({ matches: false }) };
-const render = () => { hooks.render(); return RacePack(); };
+async function moduleUrl(path, imports) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8');
+    const compiled = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText
+        .replace(/from (['"])([^'"]+)\1/g, (_, quote, name) => `from ${JSON.stringify(imports[name] ?? pathToFileURL(require.resolve(name)).href)}`);
+    return url(compiled);
+}
+const pairing = await moduleUrl('../../resources/js/lib/racePackPairing.ts', { react: hooksUrl, '../Components/UI': uiUrl });
+const {default: RacePack} = await import(await moduleUrl('../../resources/js/Pages/RacePack.tsx', {
+    react: hooksUrl, '@inertiajs/react': inertia, '../Components/UI': uiUrl,
+    '../Components/Scanner': scannerUrl, '../lib/racePackPairing': pairing,
+}));
+const sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.window = { matchMedia: () => ({ matches: false }), sessionStorage };
+const render = props => { hooks.render(); return RacePack(props); };
 function find(tree,predicate) {
     if (!tree || typeof tree!=='object') return null;
     if(Array.isArray(tree)) return tree.map(child=>find(child,predicate)).find(Boolean);
@@ -36,7 +46,7 @@ function find(tree,predicate) {
     return find(tree.props?.children,predicate);
 }
 const submit=tree=>find(tree,node=>node.type==='form').props.onSubmit({preventDefault(){}});
-const preview={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'M5 520001',activity:'Fun Run 5K',jersey_size:'M',pickup:null};
+const preview={id:'ticket-sintetis',name:'Peserta Sintetis',bib:'M5 520001',nik:'0000000000000001',activity:'Fun Run 5K',jersey_size:'M',pickup:null};
 async function scanned(pickup=null) {
     hooks.reset();api.setup(async()=>({...preview,pickup}));
     await find(render(),node=>node.type?.name==='Scanner').props.onScan('token-sintetis');
@@ -57,7 +67,7 @@ test('scan berhasil menggulir data tiket hanya pada mobile dan menghormati reduc
         for(const scenario of [{mobile:true,reduced:false},{mobile:true,reduced:true},{mobile:false,reduced:false},{mobile:true,failed:true},{mobile:true,unmounted:true}]) {
             hooks.reset();
             const frames=[], scrolls=[];
-            globalThis.window={matchMedia:query=>({matches:query.includes('max-width')?scenario.mobile:!!scenario.reduced})};
+            globalThis.window={matchMedia:query=>({matches:query.includes('max-width')?scenario.mobile:!!scenario.reduced}),sessionStorage};
             globalThis.requestAnimationFrame=callback=>{frames.push(callback);return frames.length};
             api.setup(async()=>{if(scenario.failed)throw Object.assign(new Error('Tiket tidak berlaku'),{status:422});return preview});
             const tree=render();
@@ -74,6 +84,26 @@ test('scan berhasil menggulir data tiket hanya pada mobile dan menghormati reduc
             assert.equal(find(render(),node=>node.type?.name==='Scanner').props.continuous,true);
         }
     } finally {globalThis.window=originalWindow;globalThis.requestAnimationFrame=originalFrame;}
+});
+
+test('ambil race pack dari daftar memakai tiket yang dipilih tanpa QR dan mempertahankan tautan kembali', async () => {
+    hooks.reset();
+    const manual = {
+        preview,
+        confirm_url: '/admin/peserta/ticket-sintetis/ambil-race-pack',
+        back_url: '/admin/peserta?lane=public&page=2',
+    };
+    const tree = render({ manual });
+    const html = renderToStaticMarkup(tree);
+    assert.match(html, /0000000000000001/);
+    assert.match(html, /href="\/admin\/peserta\?lane=public&amp;page=2"/);
+    assert.ok(!find(tree, node => node.type?.name === 'Scanner'));
+    api.setup(async (path, body) => {
+        assert.equal(path, manual.confirm_url);
+        assert.deepEqual(body, { confirmed: true, collection_method: 'self', representative_note: '' });
+        return preview;
+    });
+    await submit(tree);
 });
 
 test('diwakilkan membuka tepat tiga isian, dua wajib dan catatan opsional',async()=>{

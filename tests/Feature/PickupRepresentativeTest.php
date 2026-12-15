@@ -126,8 +126,8 @@ class PickupRepresentativeTest extends TestCase
         $this->getJson('/admin/peserta/'.$ticket->id)->assertOk()->assertJsonPath('pickup_note', '=Catatan peserta sendiri');
         $book = $this->readSpreadsheet($this->get('/admin/peserta-ekspor')->assertOk()->streamedContent());
         $sheet = $book->getActiveSheet();
-        $headers = $sheet->rangeToArray('A5:AC5')[0];
-        $row = array_combine($headers, $sheet->rangeToArray('A6:AC6', null, false, false)[0]);
+        $headers = $sheet->rangeToArray('A5:AD5')[0];
+        $row = array_combine($headers, $sheet->rangeToArray('A6:AD6', null, false, false)[0]);
         $this->assertSame('=Catatan peserta sendiri', $row['Catatan Petugas']);
         $book->disconnectWorksheets();
         $this->postJson('/petugas/race-pack/konfirmasi', [...$base, 'representative_note' => 'Tidak boleh menimpa'])->assertOk()->assertJsonPath('pickup.note', '=Catatan peserta sendiri');
@@ -176,10 +176,10 @@ class PickupRepresentativeTest extends TestCase
             $this->assertSame(1, $book->getSheetCount());
             $sheet = $book->getActiveSheet();
             $this->assertSame('Sheet1', $sheet->getTitle());
-            $headers = $sheet->rangeToArray('A5:AC5')[0];
-            $values = $sheet->rangeToArray('A6:AC6', null, false, false)[0];
+            $headers = $sheet->rangeToArray('A5:AD5')[0];
+            $values = $sheet->rangeToArray('A6:AD6', null, false, false)[0];
             $row = array_combine($headers, $values);
-            $this->assertSame(29, count($headers));
+            $this->assertSame(30, count($headers));
             $this->assertSame('Diwakilkan', $row['Metode Pengambilan']);
             $this->assertSame('Wakil Sintetis', $row['Nama Wakil']);
             $this->assertSame('=Catatan sintetis', $row['Catatan Petugas']);

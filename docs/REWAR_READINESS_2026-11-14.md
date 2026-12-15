@@ -1,4 +1,4 @@
-# Uji kesiapan war ulang — 14 November 2026
+3# Uji kesiapan war ulang — 14 November 2026
 
 Target pembukaan: **19.00 WIB, 14 November 2026**. Domain: https://hakordiabedasrun.bandungkab.go.id. Pengujian dan pemantauan ditutup pukul **16.40 WIB**, jauh sebelum batas 18.30 WIB. Semua waktu dalam laporan ini menggunakan WIB.
 

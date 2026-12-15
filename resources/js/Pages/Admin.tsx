@@ -12,6 +12,7 @@ import PasswordInput from "../Components/PasswordInput";
 import CommitteeContacts, { type CommitteeContact } from "../Components/CommitteeContacts";
 import Dashboard, { type DashboardSummary } from "../Components/Dashboard";
 import Invitations, { type InvitationRow } from "../Components/Invitations";
+import allocationRows, { defaultAllocationFilters, type Allocation, type AllocationFilters } from "../lib/allocationRows";
 type Row = { id: number; [key: string]: any };
 type Props = {
     bib_series: BibSeries[];
@@ -25,7 +26,7 @@ type Props = {
     activities: Row[];
     participant_types: Row[];
     batches: Row[];
-    allocations: Row[];
+    allocations: (Row & Allocation)[];
     users: Row[];
     booths: Row[];
     summary: DashboardSummary | null;
@@ -58,6 +59,7 @@ function localDate(s: string) {
 export default function Admin(p: Props) {
     const tab = p.section;
     const [batchLane, setBatchLane] = useState<"public" | "internal">("public");
+    const [allocationFilters, setAllocationFilters] = useState<AllocationFilters>(defaultAllocationFilters);
     const [editing, setEditing] = useState<{
         resource: string;
         row?: Row;
@@ -169,7 +171,9 @@ export default function Admin(p: Props) {
         </label>
     );
     const rows =
-        tab in titles
+        tab === "allocations"
+            ? allocationRows(p.allocations, p.batches, p.activities, allocationFilters)
+            : tab in titles
             ? (p[tab as keyof Props] as Row[]).filter(
                   (row) =>
                       tab !== "batches" || !row.lane || row.lane === batchLane,
@@ -184,7 +188,7 @@ export default function Admin(p: Props) {
             {tab === "summary" && p.summary && <Dashboard summary={p.summary} allocations={p.allocations.map(a => ({
                 id: a.id, batch: batch(a.batch_id) || 'Batch', activity: activity(a.activity_id) || 'Kategori',
                 lane: p.participant_types.find(t => t.id === a.participant_type_id)?.name || '—',
-                quota: a.quota, issued: a.issued, held: a.held, pending: a.pending, available: a.available,
+                quota: a.quota, issued: a.issued, held: a.held, pending: a.pending, available: Math.max(0, a.quota - a.issued - a.held - a.pending),
             }))} />}
             {tab === "institutions" && <BibSettings series={p.bib_series} />}
             {tab === "drafts" && (
@@ -256,6 +260,16 @@ export default function Admin(p: Props) {
                             perangkat monitor.
                         </Notice>
                     )} */}
+                    {tab === "allocations" && <>
+                        <div className="allocation-controls">
+                            <Field label="Batch"><select aria-label="Batch" value={allocationFilters.batch} onChange={event => setAllocationFilters(current => ({ ...current, batch: event.target.value }))}><option value="">Semua batch</option>{p.batches.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></Field>
+                            <Field label="Kategori"><select aria-label="Kategori" value={allocationFilters.activity} onChange={event => setAllocationFilters(current => ({ ...current, activity: event.target.value }))}><option value="">Semua kategori</option>{p.activities.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></Field>
+                            <Field label="Jalur"><select aria-label="Jalur" value={allocationFilters.lane} onChange={event => setAllocationFilters(current => ({ ...current, lane: event.target.value }))}><option value="">Semua jalur</option><option value="public">Umum</option><option value="internal">Undangan</option></select></Field>
+                            <Field label="Urutkan berdasarkan"><select aria-label="Urutkan berdasarkan" value={allocationFilters.sort} onChange={event => setAllocationFilters(current => ({ ...current, sort: event.target.value as AllocationFilters['sort'] }))}><option value="batch">Batch</option><option value="activity">Kategori</option><option value="lane">Jalur</option><option value="quota">Jumlah kuota</option><option value="available">Sisa tersedia</option></select></Field>
+                            <Field label="Arah urutan"><select aria-label="Arah urutan" value={allocationFilters.direction} onChange={event => setAllocationFilters(current => ({ ...current, direction: event.target.value as AllocationFilters['direction'] }))}><option value="asc">Menaik (A–Z / terkecil)</option><option value="desc">Menurun (Z–A / terbesar)</option></select></Field>
+                        </div>
+                        <div className="panel-heading"><p className="muted" role="status">Menampilkan {rows.length.toLocaleString('id-ID')} dari {p.allocations.length.toLocaleString('id-ID')} alokasi</p><button type="button" className="button button-outline button-small" onClick={() => setAllocationFilters(defaultAllocationFilters)}>Reset filter & urutan</button></div>
+                    </>}
                     <div className="table-wrap">
                         <table>
                             <thead>
@@ -267,6 +281,7 @@ export default function Admin(p: Props) {
                                 </tr>
                             </thead>
                             <tbody>
+                                {tab === "allocations" && !rows.length && <tr><td colSpan={4} className="empty">Tidak ada alokasi yang sesuai dengan filter.</td></tr>}
                                 {rows.map((row) => (
                                     <tr key={row.id}>
                                         <td>
@@ -311,7 +326,7 @@ export default function Admin(p: Props) {
                                                     </small>
                                                 </>
                                             ) : tab === "allocations" ? (
-                                                `${p.participant_types.find((t) => t.id === row.participant_type_id)?.name} · Kuota ${row.quota} · ${row.available} tersedia`
+                                                `${p.participant_types.find((t) => t.id === row.participant_type_id)?.name} · Kuota ${row.quota} · ${Math.max(0, row.quota - row.issued - row.held - row.pending)} tersedia (total)`
                                             ) : tab === "participant_types" ? (
                                                 row.activity_ids
                                                     .map(activity)

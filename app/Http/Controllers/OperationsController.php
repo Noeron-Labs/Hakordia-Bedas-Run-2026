@@ -11,6 +11,7 @@ use App\Models\Pickup;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Operations;
+use App\Services\ParticipantReport;
 use App\Services\RacePackReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -49,6 +50,21 @@ class OperationsController extends Controller
         return Inertia::render('RacePack');
     }
 
+    public function manualRacePack(Request $r, string $id, Operations $ops, ParticipantReport $report)
+    {
+        $ticket = Ticket::where('status', 'valid')->findOrFail($id);
+        $context = $r->validate(['page' => 'nullable|integer|min:1']);
+        $query = http_build_query([...$report->filters($r), 'page' => $context['page'] ?? null]);
+
+        return Inertia::render('RacePack', [
+            'manual' => [
+                'preview' => $ops->preview($ticket),
+                'confirm_url' => '/admin/peserta/'.$ticket->id.'/ambil-race-pack',
+                'back_url' => '/admin/peserta'.($query ? '?'.$query : ''),
+            ],
+        ]);
+    }
+
     public function scan(Request $r, Operations $ops)
     {
         $data = $r->validate(['token' => 'required|string|size:64']);
@@ -56,11 +72,14 @@ class OperationsController extends Controller
         return response()->json($ops->preview($ops->ticket($data['token'])));
     }
 
-    public function collect(Request $r, Operations $ops)
+    public function collect(Request $r, Operations $ops, ?string $id = null)
     {
-        $data = $r->validate(['token' => 'required|string|size:64', 'confirmed' => 'required|accepted']);
+        $data = $r->validate(['token' => $id === null ? 'required|string|size:64' : 'prohibited', 'confirmed' => 'required|accepted']);
+        $fields = $r->only('collection_method', 'representative_name', 'representative_whatsapp', 'representative_note');
 
-        return response()->json($ops->collect($data['token'], $r->user()->id, $r->only('collection_method', 'representative_name', 'representative_whatsapp', 'representative_note')));
+        return response()->json($id === null
+            ? $ops->collect($data['token'], $r->user()->id, $fields)
+            : $ops->collectTicket($id, $r->user()->id, $fields));
     }
 
     public function correct(Request $r, Operations $ops, string $id)

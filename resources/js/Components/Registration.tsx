@@ -15,6 +15,7 @@ import {
     type Option,
 } from "../lib/registration";
 import { useServerNow, wib } from "../lib/time";
+import LandingAdmission from "./LandingAdmission";
 
 const RegistrationContext = createContext<ReturnType<
     typeof useRegistration
@@ -201,7 +202,7 @@ export function RegistrationCountdown() {
                   : status.upcoming
                     ? "Pendaftaran dibuka dalam"
                     : status.state === "sold_out"
-                      ? "Kuota habis"
+                      ? "Tiket sudah habis"
                       : status.state === "unavailable"
                         ? "Pendaftaran Umum belum tersedia"
                         : status.state === "closed"
@@ -209,7 +210,7 @@ export function RegistrationCountdown() {
                           : "Jadwal pendaftaran segera diumumkan");
 
     return (
-        <section
+        <LandingAdmission><section
             className="registration-launch"
             id="pendaftaran"
             aria-labelledby="registration-heading"
@@ -281,7 +282,7 @@ export function RegistrationCountdown() {
                     )
                 )}
             </div>
-        </section>
+        </section></LandingAdmission>
     );
 }
 

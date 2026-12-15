@@ -46,6 +46,7 @@ class ParticipantsExport
             ['pickup_representative_name', 'Nama Wakil', 23.67, 'Race Pack'],
             ['pickup_representative_whatsapp', 'Nomor WA Wakil', 19.11, 'Race Pack'],
             ['pickup_note', 'Catatan Petugas', 14.78, 'Race Pack'],
+            ['blood_type', 'Golongan Darah', 15, 'Identitas'],
         ];
 
         return array_map(fn ($field) => array_combine(['key', 'label', 'width', 'group'], $field), $fields);
@@ -60,7 +61,7 @@ class ParticipantsExport
         $sheet->getDefaultRowDimension()->setRowHeight(15);
         $sheet->getDefaultColumnDimension()->setWidth(11.22);
         $sheet->getColumnDimension('A')->setWidth(6.22);
-        $sheet->getColumnDimension('AD')->setWidth(10.56);
+        $sheet->getColumnDimension('AE')->setWidth(10.56);
         foreach ([1 => 'HAKORDIA BEDAS RUN 2026', 2 => 'DATA PESERTA · LENGKAP', 3 => ''] as $row => $text) {
             $sheet->mergeCells("A{$row}:D{$row}")->setCellValueExplicit("A{$row}", $text, DataType::TYPE_STRING);
             $sheet->getRowDimension($row)->setRowHeight(15.75);
@@ -73,7 +74,7 @@ class ParticipantsExport
             $sheet->setCellValueExplicit($letter.'5', $column['label'], DataType::TYPE_STRING);
         }
         $border = ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']];
-        $sheet->getStyle('A5:AC5')->applyFromArray([
+        $sheet->getStyle('A5:AD5')->applyFromArray([
             'font' => ['name' => 'Aptos Narrow', 'size' => 11, 'bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '274E13']],
             'borders' => ['allBorders' => $border],
@@ -101,7 +102,7 @@ class ParticipantsExport
         }
         $last = $row - 1;
         if ($last >= 6) {
-            $sheet->getStyle('A6:AC'.$last)->applyFromArray([
+            $sheet->getStyle('A6:AD'.$last)->applyFromArray([
                 'font' => ['name' => 'Arial', 'size' => 11, 'color' => ['rgb' => '000000']],
                 'borders' => ['allBorders' => $border],
                 'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT],
@@ -109,7 +110,7 @@ class ParticipantsExport
             foreach (['A', 'R', 'U', 'V'] as $letter) {
                 $sheet->getStyle($letter.'6:'.$letter.$last)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
-            $sheet->getStyle('B6:AC'.$last)->getNumberFormat()->setFormatCode('@');
+            $sheet->getStyle('B6:AD'.$last)->getNumberFormat()->setFormatCode('@');
             $sheet->getStyle('D6:D'.$last)->getNumberFormat()->setFormatCode('dd/mm/yyyy');
         }
         $sheet->setCellValueExplicit('A3', 'Diekspor: '.Registration::time()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i').' WIB · Jumlah peserta: '.($row - 6), DataType::TYPE_STRING);

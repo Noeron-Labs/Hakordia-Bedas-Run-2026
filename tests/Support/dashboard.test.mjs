@@ -39,6 +39,7 @@ test('dashboard menampilkan progres dan sisa kuota dari data aktual', () => {
     assert.match(html, /Batch &lt;uji&gt;/);
     assert.match(html, /Jersey ukuran M: 4/);
     assert.match(html, /class="green">3<\/strong>/);
+    assert.doesNotMatch(html, /<section class="dashboard-card dashboard-capacity"[^>]* hidden/);
 });
 
 test('log sistem merender alasan sebagai teks dan menyediakan navigasi halaman berbahasa Indonesia', () => {

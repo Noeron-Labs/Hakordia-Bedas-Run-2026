@@ -8,6 +8,7 @@ use App\Models\ParticipantType;
 use App\Models\User;
 use App\Services\Registration;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Tests\Support\EventFixture;
@@ -23,7 +24,7 @@ class ParticipantExportTest extends TestCase
         [$institution, , $allocation] = $this->fixture();
         $institution->update(['name' => str_repeat('Instansi Sintetis ', 8)]);
         $service = app(Registration::class);
-        $first = $this->issue($service, $service->reserve($this->input($institution, $allocation), 'one')->id, 'one', [...$this->answers(), 'name' => '=HYPERLINK("https://example.test")', 'medical_history' => 'Riwayat sintetis terbatas']);
+        $first = $this->issue($service, $service->reserve($this->input($institution, $allocation), 'one')->id, 'one', [...$this->answers(), 'name' => '=HYPERLINK("https://example.test")', 'medical_history' => 'Riwayat sintetis terbatas', 'blood_type' => 'AB']);
         $second = $this->issue($service, $service->reserve($this->input($institution, $allocation, 2), 'two')->id, 'two', [...$this->answers(), 'name' => mb_substr(str_repeat('Nama Peserta Sintetis ', 7), 0, 150)]);
         $second->update(['status' => 'cancelled']);
         $response = $this->actingAs($this->admin())->get('/admin/peserta-ekspor')->assertOk()
@@ -36,7 +37,13 @@ class ParticipantExportTest extends TestCase
         $this->assertSame('Sheet1', $sheet->getTitle());
         $this->assertSame(1, $book->getSheetCount());
         $this->assertSame(['No', 'NIK', 'Nama Lengkap Peserta'], $sheet->rangeToArray('A5:C5')[0]);
-        $this->assertSame(['No', 'NIK', 'Nama Lengkap Peserta', 'Tanggal Lahir', 'Nomor Whatsapp', 'Kontak Darurat', 'Provinsi', 'Kota/Kabupaten', 'Kecamatan', 'Kelurahan/Desa', 'Detail Alamat', 'Nomor BIB', 'Jalur', 'Batch', 'Kategori', 'Instansi', 'Jenis Kelamin', 'Ukuran Jersey', 'Peran Peserta', 'Nama Pasangan Peserta/Pendamping', 'BIB Pasangan', 'Status Validasi', 'Alasan Penolakan', 'Status Tiket', 'Status Race Pack', 'Metode Pengambilan', 'Nama Wakil', 'Nomor WA Wakil', 'Catatan Petugas'], $sheet->rangeToArray('A5:AC5')[0]);
+        $this->assertSame(['No', 'NIK', 'Nama Lengkap Peserta', 'Tanggal Lahir', 'Nomor Whatsapp', 'Kontak Darurat', 'Provinsi', 'Kota/Kabupaten', 'Kecamatan', 'Kelurahan/Desa', 'Detail Alamat', 'Nomor BIB', 'Jalur', 'Batch', 'Kategori', 'Instansi', 'Jenis Kelamin', 'Ukuran Jersey', 'Peran Peserta', 'Nama Pasangan Peserta/Pendamping', 'BIB Pasangan', 'Status Validasi', 'Alasan Penolakan', 'Status Tiket', 'Status Race Pack', 'Metode Pengambilan', 'Nama Wakil', 'Nomor WA Wakil', 'Catatan Petugas', 'Golongan Darah'], $sheet->rangeToArray('A5:AD5')[0]);
+        $this->assertSame('AB', $sheet->getCell('AD6')->getValue());
+        $this->assertSame('Tidak tahu', $sheet->getCell('AD7')->getValue());
+        $this->assertSame('AD', $sheet->getHighestDataColumn());
+        $this->assertSame('274E13', $sheet->getStyle('AD5')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('thin', $sheet->getStyle('AD6')->getBorders()->getBottom()->getBorderStyle());
+        $this->assertSame('@', $sheet->getStyle('AD6')->getNumberFormat()->getFormatCode());
         $this->assertSame(1, $sheet->getCell('A6')->getValue());
         $this->assertSame($first->name, $sheet->getCell('C6')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('C6')->getDataType());
@@ -107,6 +114,32 @@ class ParticipantExportTest extends TestCase
         $this->assertNull($sheet->getCell('A6')->getValue());
         $this->assertSame('', $sheet->getAutoFilter()->getRange());
         $this->assertStringContainsString('Jumlah peserta: 0', $sheet->getCell('A3')->getValue());
+        $book->disconnectWorksheets();
+    }
+
+    public function test_export_reads_pending_and_legacy_blood_types_without_changing_participant_data(): void
+    {
+        [$institution, , $allocation] = $this->fixture();
+        $service = app(Registration::class);
+        $service->submit($service->reserve($this->input($institution, $allocation), 'pending')->id, 'pending', [...$this->answers(), 'blood_type' => 'O']);
+        $legacy = $this->issue($service, $service->reserve($this->input($institution, $allocation, 2), 'legacy')->id, 'legacy', $this->answers());
+        $answers = $legacy->private_data;
+        unset($answers['blood_type']);
+        $legacy->update(['private_data' => $answers]);
+        DB::table('submissions')->where('reservation_id', $legacy->reservation_id)->delete();
+        $this->actingAs($this->admin());
+        $tables = ['identities', 'reservations', 'submissions', 'tickets', 'allocations', 'bib_numbers'];
+        $before = [];
+        foreach ($tables as $table) {
+            $before[$table] = DB::table($table)->orderBy($table === 'bib_numbers' ? 'bib' : 'id')->get()->toArray();
+        }
+        $book = $this->readSpreadsheet($this->get('/admin/peserta-ekspor')->assertOk()->streamedContent());
+        $sheet = $book->getActiveSheet();
+        $this->assertSame('O', $sheet->getCell('AD6')->getValue());
+        $this->assertSame('-', $sheet->getCell('AD7')->getValue());
+        foreach ($tables as $table) {
+            $this->assertEquals($before[$table], DB::table($table)->orderBy($table === 'bib_numbers' ? 'bib' : 'id')->get()->toArray(), $table.' berubah setelah ekspor');
+        }
         $book->disconnectWorksheets();
     }
 

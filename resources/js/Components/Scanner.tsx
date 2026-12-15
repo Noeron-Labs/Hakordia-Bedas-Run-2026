@@ -2,8 +2,9 @@ import { useRef, useEffect, useState } from "react";
 import { Camera, CameraOff } from "lucide-react";
 import { Notice } from "./UI";
 
-export default function Scanner({ onScan, disabled = false, continuous = false }: {
+export default function Scanner({ onScan, prepareScan, disabled = false, continuous = false }: {
     onScan: (token: string) => void | Promise<void>;
+    prepareScan?: () => void;
     disabled?: boolean;
     continuous?: boolean;
 }) {
@@ -13,8 +14,8 @@ export default function Scanner({ onScan, disabled = false, continuous = false }
     const session = useRef(0);
     const processing = useRef(false);
     const mounted = useRef(true);
-    const latest = useRef({ onScan, disabled, continuous });
-    latest.current = { onScan, disabled, continuous };
+    const latest = useRef({ onScan, prepareScan, disabled, continuous });
+    latest.current = { onScan, prepareScan, disabled, continuous };
     const lastCamera = useRef({ token: '', seen: 0 });
     const [active, setActive] = useState(false);
     const [error, setError] = useState("");
@@ -32,6 +33,7 @@ export default function Scanner({ onScan, disabled = false, continuous = false }
             setError('Kode QR harus berupa 64 karakter dari tiket peserta.');
             return;
         }
+        latest.current.prepareScan?.();
         processing.current = true;
         setError('');
         setToken('');
@@ -72,6 +74,7 @@ export default function Scanner({ onScan, disabled = false, continuous = false }
     }, []);
     async function start() {
         if (active || latest.current.disabled) return;
+        latest.current.prepareScan?.();
         const attempt = ++session.current;
         setError('');
         setActive(true);

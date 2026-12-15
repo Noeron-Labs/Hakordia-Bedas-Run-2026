@@ -3,9 +3,13 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Middleware\InertiaMiddleware;
 use App\Http\Middleware\PrivateResponse;
+use App\Http\Middleware\PublicAdmission;
 use App\Http\Middleware\PublicStatus;
+use App\Http\Middleware\RestrictedSite;
 use App\Http\Middleware\StaffAccess;
 use App\Models\Reservation;
+use App\Services\Admission;
+use App\Services\SiteAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,8 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(PublicStatus::class);
+        $middleware->prepend(RestrictedSite::class);
         $middleware->web(append: [InertiaMiddleware::class, PrivateResponse::class]);
-        $middleware->alias(['staff' => StaffAccess::class]);
+        $middleware->alias(['staff' => StaffAccess::class, 'public.admission' => PublicAdmission::class]);
+        $middleware->encryptCookies(except: [Admission::VISITOR, Admission::HOLD, Admission::OUTSIDE, SiteAccess::COOKIE]);
         if ($proxies = env('TRUSTED_PROXIES')) {
             $middleware->trustProxies(at: array_map('trim', explode(',', $proxies)));
         }

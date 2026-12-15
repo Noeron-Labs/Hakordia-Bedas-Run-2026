@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Admission;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -12,7 +13,10 @@ use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->singleton(Admission::class, fn () => new Admission(config('admission'), (string) config('app.key')));
+    }
 
     public function boot(): void
     {
@@ -28,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('regions', fn (Request $r) => [Limit::perMinute(1200)->by($r->ip()), Limit::perMinute(60)->by($r->session()->getId())]);
         RateLimiter::for('ticket_lookup', fn (Request $r) => [Limit::perMinute(40)->by($r->ip()), Limit::perMinute(10)->by($r->session()->getId())]);
         RateLimiter::for('display', fn (Request $r) => [Limit::perMinute(300)->by(hash('sha256', (string) $r->route('token')).':'.$r->ip()), Limit::perMinute(1200)->by($r->ip())]);
+        RateLimiter::for('race-pack-pair-code', fn (Request $r) => [Limit::perMinute(12)->by('user:'.$r->user()->id), Limit::perMinute(120)->by('ip:'.$r->ip())]);
+        RateLimiter::for('race-pack-pair-state', fn (Request $r) => Limit::perMinute(60)->by($r->session()->getId()));
         Inertia::encryptHistory();
     }
 }

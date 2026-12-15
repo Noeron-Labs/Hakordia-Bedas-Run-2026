@@ -8,9 +8,11 @@ import {
     UsersRound,
 } from "lucide-react";
 import Scanner from "../Components/Scanner";
+import { pairPath, useRacePackPairing, useScanTone, type PairState } from "../lib/racePackPairing";
 import {
     StaffLayout,
     Field,
+    Link,
     Notice,
     api,
     wib,
@@ -21,6 +23,7 @@ type Preview = {
     id: string;
     name: string;
     bib: string;
+    nik: string | null;
     activity: string;
     jersey_size: string;
     pickup: {
@@ -34,8 +37,10 @@ type Preview = {
     } | null;
 };
 type Failure = Error & { status?: number; errors?: Record<string, string[]> };
-export default function RacePack() {
-    const [data, setData] = useState<Preview | null>(null);
+type ManualPickup = { preview: Preview; confirm_url: string; back_url: string };
+
+export default function RacePack({ manual }: { manual?: ManualPickup } = {}) {
+    const [directData, setData] = useState<Preview | null>(manual?.preview ?? null);
     const [token, setToken] = useState("");
     const [busy, setBusy] = useState(false);
     const inFlight = useRef(false);
@@ -47,7 +52,26 @@ export default function RacePack() {
     const [name, setName] = useState("");
     const [whatsapp, setWhatsapp] = useState("");
     const [note, setNote] = useState("");
+    const [joining, setJoining] = useState(false);
+    const [pairCode, setPairCode] = useState("");
     const { user } = usePage<Shared>().props;
+    const { pair, apply, restoring, connectionError } = useRacePackPairing<Preview>(inFlight, resetPickup, !manual);
+    const scanTone = useScanTone();
+    const pairHost = pair?.role === "host";
+    const pairScanner = pair?.role === "scanner";
+    const data = pairHost ? pair.preview ?? null : directData;
+
+    function resetPickup() {
+        setData(null);
+        setToken("");
+        setMethod("self");
+        setName("");
+        setWhatsapp("");
+        setNote("");
+        setReason("");
+        setErrors({});
+        setError("");
+    }
     const start = () => {
         if (inFlight.current) return false;
         inFlight.current = true;
@@ -62,7 +86,7 @@ export default function RacePack() {
     };
     const failed = (caught: unknown) => {
         const failure = caught as Failure;
-        if (failure.status === 422) {
+        if (failure.status === 422 && (!manual || failure.errors)) {
             setErrors(
                 Object.fromEntries(
                     Object.entries(failure.errors || {}).map(
@@ -75,20 +99,22 @@ export default function RacePack() {
             setData(null);
             setError(
                 (failure.message || "Permintaan gagal.") +
-                    " Status belum terverifikasi. Pindai ulang sebelum menyerahkan perlengkapan.",
+                    (manual
+                        ? " Muat ulang halaman untuk memeriksa status pengambilan."
+                        : " Status belum terverifikasi. Pindai ulang sebelum menyerahkan perlengkapan."),
             );
         }
     };
     async function scan(code: string) {
         if (!start()) return;
-        setData(null);
-        setToken(code);
-        setMethod("self");
-        setName("");
-        setWhatsapp("");
-        setNote("");
-        setReason("");
         try {
+            if (pairScanner) {
+                apply(await api<PairState<Preview>>(`${pairPath}/${pair.id}/scan`, { token: code, after: pair.scan_id }));
+                scanTone.play();
+                return;
+            }
+            resetPickup();
+            setToken(code);
             setData(
                 await api<Preview>("/petugas/race-pack/scan", { token: code }),
             );
@@ -114,20 +140,24 @@ export default function RacePack() {
         event.preventDefault();
         if (!start()) return;
         try {
-            setData(
-                await api<Preview>("/petugas/race-pack/konfirmasi", {
-                    token,
-                    confirmed: true,
-                    collection_method: method,
-                    representative_note: note,
-                    ...(method === "representative"
-                        ? {
-                              representative_name: name,
-                              representative_whatsapp: whatsapp,
-                          }
-                        : {}),
-                }),
-            );
+            const fields = {
+                confirmed: true,
+                collection_method: method,
+                representative_note: note,
+                ...(method === "representative"
+                    ? {
+                          representative_name: name,
+                          representative_whatsapp: whatsapp,
+                      }
+                    : {}),
+            };
+            if (manual) {
+                setData(await api<Preview>(manual.confirm_url, fields));
+            } else if (pair?.role === "host") {
+                apply(await api<PairState<Preview>>(`${pairPath}/${pair.id}/konfirmasi`, { scan_id: pair.scan_id, ...fields }));
+            } else {
+                setData(await api<Preview>("/petugas/race-pack/konfirmasi", { token, ...fields }));
+            }
         } catch (caught) {
             failed(caught);
         } finally {
@@ -151,20 +181,106 @@ export default function RacePack() {
             finish();
         }
     }
+    async function pairingAction(action: "create" | "join" | "skip" | "disconnect") {
+        if (!start()) return;
+        try {
+            if (action === "create") {
+                apply(await api<PairState<Preview>>(pairPath, {}));
+            } else if (action === "join") {
+                apply(await api<PairState<Preview>>(`${pairPath}/gabung`, { code: pairCode }));
+            } else if (action === "skip" && pair) {
+                apply(await api<PairState<Preview>>(`${pairPath}/${pair.id}/lewati`, { scan_id: pair.scan_id }));
+            } else if (action === "disconnect") {
+                if (pair) await api(`${pairPath}/${pair.id}`, {}, "DELETE");
+                apply(null);
+                resetPickup();
+            }
+            setJoining(false);
+            setPairCode("");
+        } catch (caught) {
+            const failure = caught as Failure;
+            if (action === "disconnect" && failure.status === 404) {
+                apply(null);
+            } else {
+                setError(failure.message || "Permintaan pairing belum berhasil. Coba kembali.");
+            }
+        } finally {
+            finish();
+        }
+    }
+
     return (
-        <StaffLayout title="Pengambilan Race Pack">
-            <div className="operation-grid">
-                <section className="panel">
-                    <h2>Periksa tiket</h2>
-                    <Scanner onScan={scan} disabled={busy} continuous />
-                    {busy && <p role="status">Memeriksa server…</p>}
-                    {error && <Notice error>{error}</Notice>}
-                </section>
-                <section
+        <StaffLayout title={manual ? "Ambil Race Pack" : "Pengambilan Race Pack"}>
+            {manual ? (
+                <div className="button-row">
+                    <Link className="button button-outline" href={manual.back_url}>Kembali ke Peserta &amp; Ekspor</Link>
+                </div>
+            ) : <section className="panel mb-4" aria-label="Mode pemindaian race pack">
+                <h2>{pair ? "Mode dua perangkat" : "Mode pemindaian"}</h2>
+                {restoring ? (
+                    <>
+                        <p role="status">Memulihkan pasangan perangkat…</p>
+                        <button type="button" className="button button-outline" disabled={busy} onClick={() => void pairingAction("disconnect")}>Gunakan Validasi Langsung</button>
+                    </>
+                ) : pair ? (
+                    <>
+                        <p role="status">
+                            {pair.role === "scanner"
+                                ? (pair.waiting ? "Hasil dikirim. Tunggu konfirmasi atau lewati di laptop." : "Laptop terhubung. Siap memindai.")
+                                : (pair.connected ? "HP terhubung. Hasil pemindaian akan tampil di sini." : "Masukkan kode pasangan ini di HP yang masuk dengan akun yang sama.")}
+                        </p>
+                        {pair.role === "host" && !pair.connected && (
+                            pair.code ? <p><strong className="text-2xl tracking-widest">{pair.code}</strong> · Berlaku 5 menit</p>
+                                : <Notice error>Kode sudah kedaluwarsa. Putuskan pasangan untuk membuat kode baru.</Notice>
+                        )}
+                        <div className="button-row">
+                            <button type="button" className="button button-outline" disabled={busy} onClick={() => void pairingAction("disconnect")}>Putuskan &amp; Validasi Langsung</button>
+                            {pair.role === "host" && pair.waiting && (
+                                <button type="button" className="button button-outline" disabled={busy} onClick={() => void pairingAction("skip")}>Lewati Pemindaian</button>
+                            )}
+                        </div>
+                    </>
+                ) : joining ? (
+                    <form onSubmit={event => { event.preventDefault(); void pairingAction("join"); }}>
+                        <Field label="Kode pasangan dari laptop" error={error}>
+                            <input value={pairCode} onChange={event => { setPairCode(event.target.value.replace(/\D/g, "")); setError(""); }}
+                                inputMode="numeric" pattern="[0-9]{8}" maxLength={8} required autoFocus autoComplete="off" disabled={busy} />
+                        </Field>
+                        <div className="button-row">
+                            <button type="submit" className="button" disabled={busy}>Hubungkan</button>
+                            <button type="button" className="button button-outline" disabled={busy} onClick={() => { setJoining(false); setError(""); }}>Batal</button>
+                        </div>
+                    </form>
+                ) : (
+                    <>
+                        <p>Validasi langsung di perangkat ini, atau gunakan HP untuk memindai dan laptop untuk mengonfirmasi.</p>
+                        <div className="button-row">
+                            <button type="button" className="button button-outline" disabled={busy} onClick={() => { setJoining(true); setError(""); }}>Mulai Pairing di HP</button>
+                            <button type="button" className="button button-outline" disabled={busy} onClick={() => void pairingAction("create")}>Buat Kode di Laptop</button>
+                        </div>
+                    </>
+                )}
+                {connectionError && <Notice error>{connectionError}</Notice>}
+                {pairHost && busy && <p role="status">Memeriksa server…</p>}
+                {pairHost && error && <Notice error>{error}</Notice>}
+            </section>}
+            <div className={pair || manual ? "grid" : "operation-grid"}>
+                {!pairHost && !manual && (
+                    <section className="panel">
+                        <h2>Periksa tiket</h2>
+                        {!joining && !restoring && (
+                            <Scanner onScan={scan} prepareScan={pairScanner ? scanTone.prepare : undefined} disabled={busy || !!pair?.waiting} continuous />
+                        )}
+                        {busy && <p role="status">Memeriksa server…</p>}
+                        {error && !joining && <Notice error>{error}</Notice>}
+                    </section>
+                )}
+                {!pairScanner && <section
                     ref={ticketPanel}
                     className="panel pickup-panel"
                     aria-label="Detail pengambilan race pack"
                 >
+                    {manual && error && <Notice error>{error}</Notice>}
                     {data ? (
                         <>
                             <div className="pickup-participant">
@@ -181,6 +297,10 @@ export default function RacePack() {
                                     <strong>{data.bib}</strong>
                                 </div>
                                 <dl className="pickup-facts">
+                                    <div style={{ gridColumn: "1 / -1" }}>
+                                        <dt>NIK</dt>
+                                        <dd>{data.nik || "Tidak tersedia"}</dd>
+                                    </div>
                                     <div>
                                         <dt>Kategori kegiatan</dt>
                                         <dd>{data.activity}</dd>
@@ -244,7 +364,7 @@ export default function RacePack() {
                                             </dd>
                                         </div>
                                     </dl>
-                                    {user?.role === "admin" && (
+                                    {user?.role === "admin" && !pair && !manual && (
                                         <form onSubmit={correct}>
                                             <Field
                                                 label="Alasan koreksi admin"
@@ -450,12 +570,15 @@ export default function RacePack() {
                         <div className="empty">
                             <h3>Siap menerima langkah berikutnya.</h3>
                             <p>
-                                Hasil pemindaian tampil di sini. Pemindaian saja
-                                tidak menandai pengambilan.
+                                {manual
+                                    ? "Muat ulang halaman untuk melihat status terbaru."
+                                    : pair?.waiting
+                                    ? "Tiket sudah tidak tersedia. Lewati pemindaian untuk melanjutkan."
+                                    : "Hasil pemindaian tampil di sini. Pemindaian saja tidak menandai pengambilan."}
                             </p>
                         </div>
                     )}
-                </section>
+                </section>}
             </div>
         </StaffLayout>
     );

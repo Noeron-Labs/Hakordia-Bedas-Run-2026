@@ -10,7 +10,7 @@ const hooks=await import(hooksUrl);
 const inertiaUrl=url(`import {current} from '${hooksUrl}';export const usePage=()=>({props:current().props});export const Link='a';export const router={reload:opts=>{current().calls.push(opts);opts.onSuccess();opts.onFinish();}};`);
 const timeUrl=url(`export const useServerNow=()=>Date.now();export const wib=v=>v;`);
 const source=await readFile(new URL('../../resources/js/Components/Registration.tsx',import.meta.url),'utf8');
-const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext}}).outputText.replace(/from (['"])([^'"]+)\1/g,(_,q,name)=>`from ${JSON.stringify(name==='react'?hooksUrl:name==='@inertiajs/react'?inertiaUrl:name==='../lib/time'?timeUrl:name==='../lib/registration'?new URL('../../resources/js/lib/registration.ts',import.meta.url).href:pathToFileURL(require.resolve(name)).href)}`);
+const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext}}).outputText.replace(/from (['"])([^'"]+)\1/g,(_,q,name)=>`from ${JSON.stringify(name==='react'?hooksUrl:name==='@inertiajs/react'?inertiaUrl:name==='./LandingAdmission'?url('export default function LandingAdmission({children}){return children}') :name==='../lib/time'?timeUrl:name==='../lib/registration'?new URL('../../resources/js/lib/registration.ts',import.meta.url).href:pathToFileURL(require.resolve(name)).href)}`);
 const {RegistrationProvider}=await import(url(compiled));
 function setup(reservation=null) {
  const f={effects:[],calls:[],tasks:new Map(),events:new Map(),props:{options:[],server_time:new Date().toISOString(),reservation}};

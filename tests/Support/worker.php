@@ -2,6 +2,7 @@
 
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\Admission;
 use App\Services\BibNumbers;
 use App\Services\InstitutionImport;
 use App\Services\Operations;
@@ -30,6 +31,7 @@ try {
     $registration = app(Registration::class);
     $ops = app(Operations::class);
     $result = match ($argv[1]) {
+        'admissionPoll' => array_map(fn ($id) => (new Admission($data['settings'], config('app.key')))->poll($id), $data['visitors']),
         'cancelInstitutionImport' => app(InstitutionImport::class)->cancel($data['id'], $data['user']),
         'importInstitutions' => app(InstitutionImport::class)->commit($data['preview'], $data['user']),
         'book' => $registration->locked(fn () => app(BibNumbers::class)->book(Invitation::findOrFail($data['draft']), $data['number'])),
